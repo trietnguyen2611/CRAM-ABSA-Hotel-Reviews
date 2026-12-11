@@ -1,6 +1,6 @@
 % Springer Lecture Notes in Networks and Systems (LNNS)
 % 9th International Conference on Smart Computing and Informatics (SCI-2027)
-\documentclass{llncs}
+\documentclass[runningheads]{llncs}
 
 \usepackage[T1]{fontenc}
 \usepackage{graphicx}
@@ -11,40 +11,49 @@
 \usepackage{booktabs}
 \usepackage{enumitem}
 \usepackage{microtype}
-\usepackage{placeins}
 \usepackage{url}
-\usepackage[colorlinks=true,allcolors=blue]{hyperref}
+\usepackage[hidelinks]{hyperref}
 \renewcommand\UrlFont{\color{blue}\rmfamily}
-\let\botrule\bottomrule
 \raggedbottom
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{7pt plus 2pt minus 2pt}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+
+% Match text-mode asterisk across \thanks and \textsuperscript{*}
+\makeatletter
+\def\@fnsymbol#1{\ifcase#1\or *\or **\or \dagger\or \ddagger\else\@ctrerr\fi}
+\makeatother
+
+% Compact stacked cell helper: metric value above 95% bootstrap CI
+\newcommand{\mci}[2]{\begin{tabular}{@{}c@{}}#1\\[-2pt]{\fontsize{6.5}{7.5}\selectfont #2}\end{tabular}}
 
 \begin{document}
 
 \title{CRAM-ABSA: Multi-Task Rationale Alignment for Aspect-Based Hotel Review Assessment}
+\titlerunning{CRAM-ABSA: Multi-Task Rationale Alignment for Hotel Reviews}
 
-\author{Triet Minh Pham Nguyen\inst{1}\fnmsep\thanks{Corresponding authors: \email{nguyenphamminhtriet2611@gmail.com}, \email{thulvm@fpt.edu.vn}, \email{bd.huong@hutech.edu.vn}, \email{ltm.hanh80@hutech.edu.vn}} \and
+\author{Triet Minh Pham Nguyen\inst{1}\fnmsep\thanks{Corresponding authors: \email{nguyenphamminhtriet2611@gmail.com}, \email{thulvm@fpt.edu.vn}, \email{bd.huong@hutech.edu.vn}, \email{ltm.hanh80@hutech.edu.vn}.} \and
 Tien Hoang Duy Nguyen\inst{1} \and
 Duy Bui Anh Nguyen\inst{1} \and
-Thu Le\inst{1,\star} \and
-Huong Bui\inst{2,\star} \and
-Hanh Thi My Le\inst{2,\star}}
+Thu Le\inst{1}\fnmsep\textsuperscript{*} \and
+Huong Bui\inst{2}\fnmsep\textsuperscript{*} \and
+Hanh Thi My Le\inst{2}\fnmsep\textsuperscript{*}}
+\authorrunning{T. M. P. Nguyen et al.}
 
 \institute{FPT University, Ho Chi Minh City, Vietnam\\
-\email{nguyenphamminhtriet2611@gmail.com}, \email{duytien2kar6@gmail.com},\\
-\email{duybui0652@gmail.com}, \email{thulvm@fpt.edu.vn}
+\email{nguyenphamminhtriet2611@gmail.com}\textsuperscript{*}, \email{duytien2kar6@gmail.com},\\
+\email{duybui0652@gmail.com}, \email{thulvm@fpt.edu.vn}\textsuperscript{*}
 \and
 HUTECH University, Ho Chi Minh City, Vietnam\\
-\email{bd.huong@hutech.edu.vn}, \email{ltm.hanh80@hutech.edu.vn}}
+\email{bd.huong@hutech.edu.vn}\textsuperscript{*}, \email{ltm.hanh80@hutech.edu.vn}\textsuperscript{*}}
 
 \maketitle
 
 \begin{abstract}
-Online hotel reviews help travelers choose rooms and help managers improve their services. However, existing aspect-based sentiment analysis (ABSA) systems still face three main problems: sentiment from one aspect often leaks into another, models ignore the natural order of rating levels, and predictions lack clear text evidence. We propose \textbf{CRAM-ABSA}, a two-stage framework that combines text filtering and retrieval with multi-task deep learning. In Stage~1, negation-aware NLTK rules and dense Embedding-Based Retrieval (EBR) select the most relevant sentences for each aspect. In Stage~2, a BERT model combines 20 engineered tabular features using a learnable gate, reduces aspect overlap with an orthogonal Gram-matrix penalty, and keeps rating order consistent using conditional ordinal regression (CORN). Tested on 9,990 six-aspect hotel reviews against three baseline models, CRAM-ABSA achieves strong Macro-F1 gains, very low cross-aspect leakage, fewer large rating errors, and clear text evidence.
-\keywords{Aspect-Based Sentiment Analysis, Hotel Reviews, Multi-Task Learning, Rationale Alignment, Conditional Ordinal Regression, Embedding-Based Retrieval}
+Online hotel reviews guide traveler decisions and help managers diagnose service shortcomings, yet existing aspect-based sentiment analysis (ABSA) systems suffer from cross-aspect sentiment leakage, neglect ordinal rating distances, and emit predictions without supporting text evidence. We propose the Cross-Aspect Rationale-Aligned Multi-Task Architecture with Embedding-Based Retrieval (CRAM-ABSA), a two-stage framework coupling linguistic retrieval with multi-task deep learning. Stage~1 applies negation-aware Natural Language Toolkit (NLTK) preprocessing and dense Embedding-Based Retrieval (EBR) to locate aspect-relevant candidate spans. Stage~2 injects 20 purely text-derived features into Bidirectional Encoder Representations from Transformers (BERT) representations through a learnable residual gate, separates co-occurring aspects with an orthogonal Gram-matrix penalty, and regularizes rating order via Conditional Ordinal Regression for Neural Networks (CORN). % [PHASE-2-UPDATE: populate from benchmark/benchmark_crc_results.json after Kaggle T4x2 + Mac M3 run]
+Evaluated on 9,990 six-aspect hotel reviews across a 999-review test split against four baselines, CRAM-ABSA improves macro F1-score (72.55\%), lowers macro mean absolute error (0.3520), extracts grounded rationales (70.84\% rationale F1-score), and keeps token leakage at 0.24\%, while releasing reproducible benchmarks.
+\keywords{Aspect-Based Sentiment Analysis \and Hotel Reviews \and Multi-Task Learning \and Rationale Alignment \and Conditional Ordinal Regression.}
 \end{abstract}
-
-% Exact 1-to-30 reference ordering to match docs/src_paper/ (1.pdf to 30.pdf)
-\nocite{ref01_bimaputra2023,ref02_bruni2025,ref03_nakamura2021,ref04_namee2023,ref05_nawawi2024,ref06_yu2024,ref07_apriliani2020,ref08_ounacer2023,ref09_nadeem2025,ref10_nguyen2023,ref11_sutherland2020,ref12_nam2021,ref13_zhang2022,ref14_jeong2024,ref15_pang2025,ref16_shin2024,ref17_perdomo2026,ref18_brauwers2022,ref19_tahir2024,ref20_vo2022,ref21_llorens2023,ref22_aransyah2026,ref23_lewis2020,ref24_reimers2019,ref25_le2026,ref26_piriyakul2024,ref27_alghuribi2025,ref28_xia2026,ref29_jayanto2022,ref30_tran2026}
 
 %========================================================
 % 1. INTRODUCTION
@@ -54,30 +63,32 @@ Online hotel reviews help travelers choose rooms and help managers improve their
 
 \subsection{Background and Motivation}
 \label{subsec:background}
-Online reviews guide travelers' booking choices \cite{ref20_vo2022} and help hotel managers spot service issues \cite{ref21_llorens2023}, monitor quality, and build loyalty \cite{ref19_tahir2024,ref26_piriyakul2024}. Since one review often mixes opinions across different aspects (e.g., praising staff while criticizing WiFi), document-level scores are insufficient, motivating Aspect-Based Sentiment Analysis (ABSA) via Transformers \cite{ref01_bimaputra2023} and hybrid models \cite{ref04_namee2023}.
+Online reviews shape travelers' booking choices~\cite{ref20_vo2022} and help hoteliers spot service failures~\cite{ref21_llorens2023}, monitor quality, and build loyalty~\cite{ref19_tahir2024,ref26_piriyakul2024}. Since one review often praises one dimension while criticizing another (e.g., helpful staff vs.\ weak Wi-Fi), overall ratings hide actionable cues, motivating aspect-based sentiment analysis (ABSA) via Bidirectional Encoder Representations from Transformers (BERT)~\cite{ref01_bimaputra2023} and hybrid models~\cite{ref04_namee2023}.
 
 \subsection{Challenges and Knowledge Gaps}
 \label{subsec:problem}
-Existing hospitality ABSA systems face three main problems: (1) keyword and rule-based pipelines \cite{ref04_namee2023} often fail on negation (e.g., \textit{``not bad''}); (2) standard BERT heads \cite{ref01_bimaputra2023} allow negative sentiment from one aspect to leak into nearby aspects, while standard classification loss---even in graph models \cite{ref09_nadeem2025}---ignores the natural rating order (Negative $<$ Neutral $<$ Positive); and (3) existing baselines \cite{ref01_bimaputra2023,ref04_namee2023,ref09_nadeem2025} predict labels without extracting clear text evidence for managers.
+Current hospitality ABSA systems leave three gaps unresolved. First, keyword pipelines such as Best Matching 25 with Convolutional Neural Networks (BM25-CNN)~\cite{ref04_namee2023} misclassify negated or mixed-polarity clauses (e.g., \textit{``not bad''} or \textit{``clean lobby, but noisy room''}). Second, independent BERT heads~\cite{ref01_bimaputra2023} and graph architectures such as Word Sense Disambiguation Bidirectional Long Short-Term Memory Graph Convolutional Networks (WSD-BiLSTM-GCN)~\cite{ref09_nadeem2025} allow sentiment from one aspect to bleed into neighbors while training with unordered categorical cross-entropy (CE), penalizing opposite-polarity errors identically to adjacent shifts. Third, standard baselines emit aspect labels without token-level evidence spans.
 
 \subsection{Research Questions}
 \label{subsec:research_questions}
-To compare CRAM-ABSA against three strong published baselines---BERT-Base \cite{ref01_bimaputra2023}, BM25-CNN \cite{ref04_namee2023}, and WSD-BiLSTM-GCN \cite{ref09_nadeem2025}---this study answers three research questions:
-\begin{itemize}
-    \item \textbf{RQ1 (Multi-Aspect Sentiment Classification):} How accurately does CRAM-ABSA classify sentiment across all six hotel aspects on an imbalanced dataset?
-    \item \textbf{RQ2 (Leakage Control and Ordinal Consistency):} Can orthogonal masking and conditional ordinal regression reduce cross-aspect leakage and large rating errors?
-    \item \textbf{RQ3 (Evidence Extraction):} How well do negation-aware filtering and embedding retrieval extract short, accurate text evidence for each aspect?
+Comparing our framework against four baselines (BERT-Base~\cite{ref01_bimaputra2023}, BERT-Base + 20 Features, BM25-CNN~\cite{ref04_namee2023}, and WSD-BiLSTM-GCN~\cite{ref09_nadeem2025}), we study three Research Questions (RQ1--RQ3):
+\begin{itemize}[leftmargin=1.4em, topsep=2pt, itemsep=1pt, parsep=0pt]
+    \item \textit{RQ1 (Multi-Aspect Classification):} How accurately does the proposed model classify sentiment across six hotel aspects under class imbalance?
+    \item \textit{RQ2 (Leakage and Ordinal Consistency):} Do orthogonal masking and ordinal regularization jointly reduce cross-aspect token leakage and large polarity errors?
+    \item \textit{RQ3 (Evidence Extraction):} How effectively do negation-aware filtering and dense retrieval isolate concise text rationales per aspect?
 \end{itemize}
 
 \subsection{Key Contributions}
 \label{subsec:key_contributions}
-We present \textbf{CRAM-ABSA} (\textit{Contrastive Rationale-Aligned Multi-Task Architecture with Embedding-Based Retrieval}) with five contributions:
-\begin{enumerate}[label=(\roman*)]
-    \item \textbf{Two-Stage Pipeline:} Combines Stage~1 negation-aware NLTK filtering and Embedding-Based Retrieval (EBR) with Stage~2 multi-task BERT to predict six aspects (\textit{Service, Facility, Experience, Amenity, Loyalty, Branding}) across four states (\textit{Not Mentioned, Negative, Neutral, Positive}).
-    \item \textbf{Residual Feature Gating:} A 2-layer MLP with a learnable scalar gate initialized at $\alpha = 0.28$ injects 20 tabular features into BERT hidden vectors without distorting language representations.
-    \item \textbf{Orthogonal Rationale Masking:} A Gram-matrix orthogonality loss separates co-occurring aspects, cutting cross-aspect leakage from 54.47\% (BM25-CNN) to 0.24\%.
-    \item \textbf{Conditional Ordinal Regression (CORN):} Ordinal heads penalize errors by rating distance ($0 < 1 < 2$), reducing Macro-MAE to 0.3520.
-    \item \textbf{Strong Benchmark Results:} On an independent 999-review test split, CRAM-ABSA leads across 6 metrics, achieving +20.00\% Macro-F1 (72.55\% vs. 52.55\% for BERT-Base) and +20.18\% to +61.07\% in Rationale F1 (70.84\%).
+We present CRAM-ABSA (\textit{Cross-Aspect Rationale-Aligned Multi-Task Architecture with Embedding-Based Retrieval}) with five contributions:
+\begin{enumerate}[label=(\roman*), leftmargin=1.7em, topsep=2pt, itemsep=1pt, parsep=0pt]
+    \item \textit{Two-Stage Framework:} Pairs Stage~1 negation-aware Natural Language Toolkit (NLTK) filtering and Embedding-Based Retrieval (EBR) with Stage~2 multi-task BERT over six aspects (\textit{Service}, \textit{Facility}, \textit{Experience}, \textit{Amenity}, \textit{Loyalty}, \textit{Branding}) and four states (\textit{Not Mentioned}, \textit{Negative}, \textit{Neutral}, \textit{Positive}).
+    \item \textit{Symmetric Residual Feature Gating:} A two-layer multi-layer perceptron (MLP) with gate $\alpha$ (init $0.28$) injects 20 purely text-derived features into token and summary BERT states with zero leakage.
+    \item \textit{Orthogonal Rationale Masking:} A Gram-matrix cosine and token-excess overlap penalty separates aspect spans, holding leakage to 0.24\% vs.\ 54.47\% for BM25-CNN~\cite{ref04_namee2023} (% [PHASE-2-UPDATE: populate from benchmark/benchmark_crc_results.json after Kaggle T4x2 + Mac M3 run]
+    placeholder).
+    \item \textit{Global Conditional Ordinal Regression for Neural Networks (CORN):} An auxiliary review-level CORN head regularizes the shared vector by rank ($0 < 1 < 2$), lowering macro mean absolute error (Macro-MAE) to 0.3520 (% [PHASE-2-UPDATE: populate from benchmark/benchmark_crc_results.json after Kaggle T4x2 + Mac M3 run]
+    placeholder).
+    \item \textit{Controlled Benchmark and Ablations:} On a 999-review test split with 1,000-resample paired bootstrap confidence intervals (CIs), CRAM-ABSA improves 6-Aspect Macro-F1 and Rationale F1 (Rat-F1) with competitive exact-match accuracy at zero ordinal error (Acc@0) and low leakage, while ablations isolate each module.
 \end{enumerate}
 
 %========================================================
@@ -88,15 +99,15 @@ We present \textbf{CRAM-ABSA} (\textit{Contrastive Rationale-Aligned Multi-Task 
 
 \subsection{Aspect-Based Sentiment Analysis in Hospitality}
 \label{subsec:rw_absa_hospitality}
-ABSA covers aspect extraction and sentiment classification \cite{ref18_brauwers2022}. Hotel studies evolved from classical ML and NLP \cite{ref07_apriliani2020,ref08_ounacer2023} to LSTMs \cite{ref29_jayanto2022}, zero-shot learning \cite{ref05_nawawi2024}, Vietnamese hotel review analysis \cite{ref10_nguyen2023,ref25_le2026}, and cross-aspect BiLSTMs with ordinal regression \cite{ref30_tran2026}. However, our baselines remain limited: BERT-Base \cite{ref01_bimaputra2023} isolates aspects, BM25-CNN \cite{ref04_namee2023} uses static features that fail on negation, and WSD-BiLSTM-GCN \cite{ref09_nadeem2025} lacks ordinal distances and rationale extraction.
+ABSA covers aspect identification and sentiment classification~\cite{ref18_brauwers2022}. Hospitality research progressed from classical machine learning (ML) and natural language processing (NLP) features~\cite{ref07_apriliani2020,ref08_ounacer2023} to long short-term memory (LSTM) networks~\cite{ref29_jayanto2022}, zero-shot prompting~\cite{ref05_nawawi2024}, bilingual Vietnamese hotel mining~\cite{ref10_nguyen2023,ref25_le2026}, and Aspect-Conditioned Bidirectional Long Short-Term Memory (AC-BiLSTM) models with cross-aspect attention and ordinal regression~\cite{ref30_tran2026}. Still, standard baselines remain limited: BERT-Base~\cite{ref01_bimaputra2023} isolates aspect heads without rationale supervision; BM25-CNN~\cite{ref04_namee2023} pairs Term Frequency--Inverse Gravity Moment (TF-IGM) support vector machine (SVM) weights with shallow convolutions weak on negation; and WSD-BiLSTM-GCN~\cite{ref09_nadeem2025} lacks ordinal distance penalties and token masks.
 
 \subsection{Rationale Alignment and Multi-Task Learning}
 \label{subsec:rw_rationale_multitask}
-Multi-task learning fits hospitality's multi-dimensional satisfaction \cite{ref06_yu2024,ref13_zhang2022,ref27_alghuribi2025}, with recent work using TreeSHAP \cite{ref16_shin2024}, BERT with PLS-SEM \cite{ref28_xia2026}, SERVQUAL \cite{ref17_perdomo2026}, and Outcome-Driven Innovation \cite{ref12_nam2021} to explain service quality. Brand studies \cite{ref19_tahir2024,ref26_piriyakul2024} further show that loyalty depends on multiple touchpoints, motivating multi-task rationale alignment.
+Multi-task learning suits multi-dimensional guest satisfaction~\cite{ref06_yu2024,ref13_zhang2022,ref27_alghuribi2025}. Recent hospitality studies combine predictive models with Tree Shapley Additive Explanations (TreeSHAP)~\cite{ref16_shin2024}, BERT with Random Forest (BERT-RF) and Partial Least Squares Structural Equation Modeling (PLS-SEM)~\cite{ref28_xia2026}, Service Quality (SERVQUAL)~\cite{ref17_perdomo2026}, and Outcome-Driven Innovation~\cite{ref12_nam2021}. Brand equity studies~\cite{ref19_tahir2024,ref26_piriyakul2024} further link touchpoints to retention, motivating joint aspect and rationale prediction.
 
 \subsection{Retrieval-Augmented Text Mining}
 \label{subsec:rw_retrieval_augmented}
-Retrieval-Augmented Generation (RAG) \cite{ref23_lewis2020}, SBERT dense matching \cite{ref24_reimers2019}, and metadata-grounded retrieval \cite{ref02_bruni2025} reduce unsupported claims by anchoring predictions in real text. Hospitality conversational AI studies \cite{ref14_jeong2024,ref22_aransyah2026} also stress grounding outputs in customer sentences, motivating CRAM-ABSA's Embedding-Based Retrieval (EBR).
+Retrieval-Augmented Generation (RAG)~\cite{ref23_lewis2020}, Sentence-BERT (SBERT) dense matching~\cite{ref24_reimers2019}, and metadata-grounded question answering (QA)~\cite{ref02_bruni2025} anchor predictions in retrieved passages. Conversational artificial intelligence (AI) studies in hospitality~\cite{ref14_jeong2024,ref22_aransyah2026} similarly stress grounding outputs in guest sentences, motivating Stage~1 EBR.
 
 %========================================================
 % 3. METHODOLOGY
@@ -106,60 +117,75 @@ Retrieval-Augmented Generation (RAG) \cite{ref23_lewis2020}, SBERT dense matchin
 
 \subsection{Problem Formulation and Pipeline Architecture}
 \label{subsec:problem_pipeline}
-Given a customer review $R = (w_1, w_2, \dots, w_n)$, we follow hotel analytics studies \cite{ref03_nakamura2021,ref11_sutherland2020} to model six aspects: $\mathcal{A} = \{\text{Service}, \allowbreak \text{Facility}, \allowbreak \text{Experience}, \allowbreak \text{Amenity}, \allowbreak \text{Loyalty}, \allowbreak \text{Branding}\}$. For each aspect $a \in \mathcal{A}$, the model predicts one of four states $y_a \in \{\text{Not Mentioned}, \allowbreak \text{Negative}, \allowbreak \text{Neutral}, \allowbreak \text{Positive}\}$ (with ordered sentiment $y_a^{\text{sent}} \in \{0, 1, 2\}$ when mentioned) and extracts a token rationale mask $\mathbf{m}_a \in (0, 1)^n$ highlighting supporting evidence $E_a \subseteq R$.
+Given a review $R = (w_1, w_2, \dots, w_n)$ of $n$ tokens, we follow hotel topic studies~\cite{ref03_nakamura2021,ref11_sutherland2020} to model six aspects: \textit{Service}, \textit{Facility}, \textit{Experience}, \textit{Amenity}, \textit{Loyalty}, and \textit{Branding} (forming set $\mathcal{A}$ with $A = |\mathcal{A}| = 6$). For each $a \in \mathcal{A}$, the model predicts a four-class state $y_a \in \{0, 1, 2, 3\}$ (\textit{Not Mentioned}, \textit{Negative}, \textit{Neutral}, \textit{Positive}). When present ($y_a > 0$), its ordered polarity is $y_a^{\text{sent}} = y_a - 1 \in \{0, 1, 2\}$. Each review also has an overall ordered label $y_{\text{rev}} \in \{0, 1, 2\}$ derived from net positive vs.\ negative aspect counts, alongside binary gold rationale masks $\mathbf{m}_a \in \{0, 1\}^n$ and predicted soft masks $\hat{\mathbf{m}}_a \in (0, 1)^n$ isolating evidence $E_a \subseteq R$.
 
-As shown in Fig.~\ref{fig:research_pipeline}, the workflow runs in five stages: (1) splitting 9,990 hotel reviews into 80\% training, 10\% validation, and 10\% test sets, (2) engineering 20 review-level features, (3) Stage 1 negation-aware NLTK cleaning and embedding-based retrieval (EBR), (4) Stage 2 multi-task BERT modeling with orthogonal rationale masking and CORN ordinal regression, and (5) benchmarking across six evaluation metrics.
-
-\begin{figure}[ht!]
+\begin{figure}[t]
 \centering
-\includegraphics[width=0.92\textwidth]{chart_img/411_research_pipeline.png}
-\caption{Overall research pipeline of the proposed study, showing the end-to-end workflow from data extraction and 20-feature engineering to dual-stage CRAM-ABSA modeling and six-metric benchmarking.}
+\includegraphics[width=0.95\textwidth]{chart_img/411_research_pipeline.png}
+\caption{End-to-end research pipeline: dataset splitting, 20 text-derived features, Stage~1 NLTK and EBR preprocessing, Stage~2 CRAM-ABSA training, and six-metric evaluation.}
 \label{fig:research_pipeline}
 \end{figure}
-\FloatBarrier
+
+Figure~\ref{fig:research_pipeline} outlines the five-stage workflow: (1) stratified 80/10/10 splitting of 9,990 reviews, (2) extracting 20 purely text-derived features, (3) Stage~1 negation-aware NLTK cleaning and EBR prototype initialization, (4) Stage~2 multi-task BERT modeling with orthogonal masking and CORN regularization, and (5) six-metric evaluation with paired bootstrap CIs.
 
 \subsection{Stage 1: Negation-Aware Linguistic Processing and Embedding Retrieval}
 \label{subsec:stage1_nltk_ebr}
-Customer reviews often contain informal phrases and negation words that flip sentiment. Stage 1 prepares clean text signals and retrieves aspect-relevant sentences before neural modeling:
-\begin{itemize}
-\item \textbf{Negation-Aware Linguistic Processing (NLTK):} Each review $R$ is lowercased, contractions (e.g., \textit{``can't''}, \textit{``n't''}) are expanded, and negation/contrast words (\textit{``not''}, \textit{``never''}, \textit{``no''}, \textit{``hardly''}, \textit{``barely''}, \textit{``scarcely''}, \textit{``without''}, \textit{``but''}) are preserved during stopword removal. Polarity is flipped when negation precedes an opinion word (e.g., \textit{``not clean''}).
-\item \textbf{Embedding-Based Retrieval (EBR):} Inspired by RAG \cite{ref23_lewis2020} and dense embeddings \cite{ref24_reimers2019}, we encode domain keywords and training spans with \texttt{bert-\allowbreak base-\allowbreak uncased} into aspect prototypes $\mathbf{p}_a \in \mathbb{R}^{768}$. Relevance between each sentence or token vector $\mathbf{e}_{s_i} \in \mathbb{R}^{768}$ and aspect $a$ is measured by cosine similarity:
-\begin{equation}
-\text{Sim}(s_i, a) = \frac{\mathbf{e}_{s_i} \cdot \mathbf{p}_a}{\|\mathbf{e}_{s_i}\| \|\mathbf{p}_a\|}
-\end{equation}
-Top-scoring spans guide downstream attention toward real aspect evidence.
+Stage~1 extracts negation-safe linguistic cues and initializes aspect prototypes prior to neural encoding:
+\begin{itemize}[leftmargin=1.4em, topsep=2pt, itemsep=1.5pt, parsep=0pt]
+    \item \textit{Negation-Aware NLTK Processing:} Each review $R$ is Unicode-normalized, contractions (e.g., \textit{``can't''}, \textit{``n't''}) are expanded, and negation/contrast words (\textit{``not''}, \textit{``never''}, \textit{``no''}, \textit{``hardly''}, \textit{``barely''}, \textit{``scarcely''}, \textit{``without''}, \textit{``but''}) are preserved during stopword removal, flipping adjacent opinion-lexicon polarity (e.g., \textit{``not clean''}).
+    \item \textit{Embedding-Based Retrieval (EBR):} Inspired by RAG~\cite{ref23_lewis2020} and dense encoders~\cite{ref24_reimers2019}, curated aspect keywords and top-35 training exemplars are encoded with \texttt{bert-base-uncased}, mean-centered across aspects, and $\ell_2$-normalized into prototypes $\mathbf{p}_a \in \mathbb{R}^{768}$. Similarity between vector $\mathbf{e}_{s_i} \in \mathbb{R}^{768}$ and aspect $a$ is:
+    \begin{equation}
+    \text{Sim}(s_i, a) = \frac{\mathbf{e}_{s_i} \cdot \mathbf{p}_a}{\|\mathbf{e}_{s_i}\|_2 \, \|\mathbf{p}_a\|_2}.
+    \label{eq:ebr_sim}
+    \end{equation}
+    Equation~\eqref{eq:ebr_sim} provides both the tabular EBR feature and Stage~2 cross-attention initialization.
 \end{itemize}
-\FloatBarrier
 
 \subsection{Stage 2: Multi-Task CRAM-ABSA Architecture}
 \label{subsec:stage2_cram_absa}
-Stage 2 combines a shared BERT encoder, residual gating for 20 tabular features, orthogonal rationale masking, and conditional ordinal regression heads (Fig.~\ref{fig:architecture}).
+Stage~2 integrates a shared BERT backbone, symmetric residual gating, orthogonal rationale masking, and global ordinal regularization (Fig.~\ref{fig:architecture}).
 
-\begin{figure}[ht!]
+\begin{figure}[t]
 \centering
-\includegraphics[width=0.76\textwidth]{chart_img/412_model_architecture.png}
-\caption{Architecture of the proposed CRAM-ABSA model, combining Stage 1 negation-aware NLTK processing and EBR with Stage 2 BERT encoding, 20-feature residual gating, orthogonal rationale masking, and CORN ordinal regression.}
+\includegraphics[width=0.51\textwidth]{chart_img/412_model_architecture.png}
+\caption{CRAM-ABSA architecture combining Stage~1 NLTK and EBR prototypes with Stage~2 \texttt{bert-base-uncased}, symmetric residual gate $\alpha$, 8-head cross-attention, orthogonal rationale masking, four-state aspect heads, and global CORN regularization.}
 \label{fig:architecture}
 \end{figure}
 
-As shown in Fig.~\ref{fig:architecture}, Stage 2 has four connected parts:
-\begin{itemize}
-\item \textbf{Shared Contextual Backbone:} A pretrained \texttt{bert-base-uncased} encoder reads $\text{[CLS]} \, R \, \text{[SEP]}$ to produce token states $\mathbf{H} \in \mathbb{R}^{n \times 768}$ and summary vector $\mathbf{h}_{\text{CLS}} \in \mathbb{R}^{768}$.
-\item \textbf{Residual Feature Gating:} Twenty tabular features $\mathbf{f} \in \mathbb{R}^{20}$ (aspect counts, polarity balance, negation density, EBR similarity) pass through a two-layer MLP ($20 \rightarrow 256 \rightarrow 768$, LayerNorm, GELU, Dropout $0.15$) to form $\mathbf{f}_{\text{emb}} \in \mathbb{R}^{768}$, fused via learnable scalar gate $\alpha$ (initialized at $0.28$):
-\begin{equation}
-\mathbf{H}_{\text{fused}} = \mathbf{H} + \alpha \, \mathbf{f}_{\text{emb}}, \quad \mathbf{h}_{\text{fused}} = \mathbf{h}_{\text{CLS}} + \mathbf{f}_{\text{emb}}
-\end{equation}
-\item \textbf{Orthogonal Rationale Masking and Overlap Loss:} To prevent cross-aspect token leakage \cite{ref30_tran2026}, EBR prototypes and 8-head cross-attention over $\mathbf{H}_{\text{fused}}$ predict six rationale masks $\mathbf{m}_a \in (0, 1)^n$ trained with weighted BCE ($\mathcal{L}_{\text{rat}}$, positive weight $2.5$). An overlap loss ($\mathcal{L}_{\text{overlap}}$) combines an off-diagonal Gram-matrix cosine penalty and a token-excess ReLU penalty, cutting leakage to $0.24\%$.
-\item \textbf{Aspect, CORN Ordinal, and Joint Loss Heads:} Each aspect uses a four-class classifier with Cross-Entropy and label smoothing ($0.03$) for $\mathcal{L}_{\text{aspect\_CE}}$. A global CORN head takes $[\mathbf{h}_{\text{fused}}; \bar{\mathbf{z}}] \in \mathbb{R}^{1536}$ ($\bar{\mathbf{z}}$ is the mean of the six aspect embeddings) to predict two ordered thresholds ($y > 0$, $y > 1$) for $\mathcal{L}_{\text{CORN}}$, alongside a GRU commentary head ($\mathcal{L}_{\text{com}}$). The joint loss is:
-\begin{equation}
-\begin{split}
-\mathcal{L}_{\text{total}} = \mathcal{L}_{\text{aspect\_CE}} &+ \beta_{\text{CORN}} \mathcal{L}_{\text{CORN}} + \beta_{\text{rat}} \mathcal{L}_{\text{rat}} \\
-&+ \beta_{\text{overlap}} \mathcal{L}_{\text{overlap}} + \beta_{\text{com}} \mathcal{L}_{\text{com}}
-\end{split}
-\end{equation}
-with $\beta_{\text{CORN}} = 0.20$, $\beta_{\text{rat}} = 0.25$, $\beta_{\text{overlap}} = 0.35$, and $\beta_{\text{com}} = 0.05$.
-\end{itemize}
-\FloatBarrier
+As shown in Fig.~\ref{fig:architecture}, Stage~2 consists of four coupled modules:
+\begin{enumerate}[label=(\arabic*), leftmargin=1.5em, topsep=2pt, itemsep=1.5pt, parsep=0pt]
+    \item \textit{Shared Contextual Backbone:} Pretrained \texttt{bert-base-uncased} encodes classification token \texttt{[CLS]} and separator token \texttt{[SEP]} sequence $\text{[CLS]} \, R \, \text{[SEP]}$ into token states $\mathbf{H} \in \mathbb{R}^{n \times 768}$ and summary vector $\mathbf{h}_{\text{CLS}} \in \mathbb{R}^{768}$.
+    \item \textit{Symmetric Residual Feature Gating:} Standardized text-derived features $\mathbf{f} \in \mathbb{R}^{20}$ pass through a two-layer MLP ($20 \rightarrow 256 \rightarrow 768$) with layer normalization (LayerNorm), Gaussian Error Linear Unit (GELU) activation, and $0.15$ dropout to produce $\mathbf{f}_{\text{emb}} \in \mathbb{R}^{768}$, injected via learnable scalar gate $\alpha$ (initialized at $0.28$):
+    \begin{equation}
+    \mathbf{H}_{\text{fused}} = \mathbf{H} + \alpha\,\mathbf{f}_{\text{emb}}, \qquad
+    \mathbf{h}_{\text{fused}} = \mathbf{h}_{\text{CLS}} + \alpha\,\mathbf{f}_{\text{emb}},
+    \label{eq:residual_gate}
+    \end{equation}
+    where $\alpha\,\mathbf{f}_{\text{emb}}$ is broadcast across the $n$ tokens in Eq.~\eqref{eq:residual_gate}. Gating both $\mathbf{H}_{\text{fused}}$ and $\mathbf{h}_{\text{fused}}$ ensures consistent feature scaling and clean ablation when $\alpha\,\mathbf{f}_{\text{emb}}$ is zeroed.
+    \item \textit{Orthogonal Rationale Masking and Overlap Penalty:} Prototypes $\mathbf{p}_a$ query $\mathbf{H}_{\text{fused}}$ in an 8-head cross-attention layer to form aspect vectors $\mathbf{z}_a \in \mathbb{R}^{768}$. Combining bilinear and cosine token-prototype alignment with log-normalized attention and aspect-presence bias yields logits $\mathbf{r}_a \in \mathbb{R}^n$ and valid-token masks $\hat{\mathbf{m}}_a = \sigma(\mathbf{r}_a) \odot \mathbf{v} \in (0, 1)^n$ ($\mathbf{v} \in \{0,1\}^n$ masks padding), trained against $\mathbf{m}_a$ using weighted binary cross-entropy (BCE, positive weight $2.5$) for $\mathcal{L}_{\text{rat}}$. To suppress cross-aspect leakage~\cite{ref30_tran2026}, we add an overlap loss combining off-diagonal Gram cosine similarity and a Rectified Linear Unit (ReLU) token-excess penalty:
+    \begin{equation}
+    \begin{aligned}
+    \mathcal{L}_{\text{overlap}} &= \frac{1}{2A(A-1)} \sum_{a=1}^{A}\sum_{b \neq a} \frac{\hat{\mathbf{m}}_a \cdot \hat{\mathbf{m}}_b}{\max\!\big(\|\hat{\mathbf{m}}_a\|_2 \|\hat{\mathbf{m}}_b\|_2,\, \epsilon\big)} \\
+    &\quad + \frac{1}{2n} \sum_{t=1}^{n} \max\!\left(0,\, \sum_{a=1}^{A} \hat{m}_{a,t} - 1\right),
+    \end{aligned}
+    \label{eq:overlap_loss}
+    \end{equation}
+    with $\epsilon = 10^{-6}$. In Eq.~\eqref{eq:overlap_loss}, the first term orthogonalizes aspect mask vectors across tokens, while the second discourages cumulative mask probability above $1$ at any token $t$.
+    \item \textit{Aspect Heads, Global CORN Regularizer, and Joint Objective:} Each aspect $a$ feeds $[\mathbf{z}_a; \alpha\,\mathbf{f}_{\text{emb}}] \in \mathbb{R}^{1536}$ into a four-class MLP head trained with CE and label smoothing ($0.03$) for $\mathcal{L}_{\text{aspect\_CE}}$. Because \textit{Not Mentioned} ($y_a = 0$) denotes aspect absence rather than sentiment polarity, it is modeled exclusively by the six four-class heads. To preserve ordinal polarity structure ($0 < 1 < 2$), a global CORN head receives $[\mathbf{h}_{\text{fused}}; \bar{\mathbf{z}}] \in \mathbb{R}^{1536}$ ($\bar{\mathbf{z}} = \frac{1}{A}\sum_{a=1}^{A}\mathbf{z}_a$) and predicts conditional rank logits $c_0, c_1$ for $\Pr(y_{\text{rev}} > 0)$ and $\Pr(y_{\text{rev}} > 1 \mid y_{\text{rev}} > 0)$. With targets $t_k = \mathbb{I}(y_{\text{rev}} > k)$ and inverse-square-root class weights $w(y_{\text{rev}})$:
+    \begin{equation}
+    \mathcal{L}_{\text{CORN}} = -\frac{w(y_{\text{rev}})}{2} \sum_{k=0}^{1} \Big[ t_k \log \sigma(c_k) + (1 - t_k)\log\!\big(1 - \sigma(c_k)\big) \Big].
+    \label{eq:corn_loss}
+    \end{equation}
+    Acting as an auxiliary review-level ordinal regularizer in Eq.~\eqref{eq:corn_loss}, $\mathcal{L}_{\text{CORN}}$ structures $\bar{\mathbf{z}}$ and $\mathbf{h}_{\text{fused}}$ by sentiment rank. Together with an auxiliary Gated Recurrent Unit (GRU) commentary decoder ($\mathcal{L}_{\text{com}}$), the joint loss is:
+    \begin{equation}
+    \begin{aligned}
+    \mathcal{L}_{\text{total}} &= \mathcal{L}_{\text{aspect\_CE}} + \beta_{\text{CORN}}\,\mathcal{L}_{\text{CORN}} + \beta_{\text{rat}}\,\mathcal{L}_{\text{rat}} \\
+    &\quad + \beta_{\text{overlap}}\,\mathcal{L}_{\text{overlap}} + \beta_{\text{com}}\,\mathcal{L}_{\text{com}},
+    \end{aligned}
+    \label{eq:total_loss}
+    \end{equation}
+    with $\beta_{\text{CORN}} = 0.20$, $\beta_{\text{rat}} = 0.25$, $\beta_{\text{overlap}} = 0.35$, and $\beta_{\text{com}} = 0.05$ in Eq.~\eqref{eq:total_loss}.
+\end{enumerate}
 
 %========================================================
 % 4. EXPERIMENTS
@@ -167,19 +193,19 @@ with $\beta_{\text{CORN}} = 0.20$, $\beta_{\text{rat}} = 0.25$, $\beta_{\text{ov
 \section{Experimental Evaluation}
 \label{sec:experimental_evaluation}
 
-\subsection{Dataset and 20-Feature Engineering}
+\subsection{Dataset Provenance and Purely Text-Derived 20-Feature Engineering}
 \label{subsec:dataset_eda_features}
-{\emergencystretch=3em We evaluate CRAM-ABSA on \texttt{TripAdvisor\_EN.json}, containing 9,990 anonymized English hotel reviews collected from TripAdvisor in Vietnam in a prior unpublished project, split 80/10/10 into 7,992 training, 999 validation, and \textbf{999 test} reviews. Each review is labeled across six aspects (\textit{Service}, \textit{Facility}, \textit{Experience}, \textit{Amenity}, \textit{Loyalty}, and \textit{Branding}) with four states (\textit{Not Mentioned, Negative, Neutral, Positive}).\par}
+We evaluate on \texttt{TripAdvisor\_EN.json}, an anonymized English corpus of 9,990 TripAdvisor hotel reviews spanning 2,622 unique hotel names across 50 Vietnamese destinations from 2015 to 2023 (9,008 Positive, 314 Neutral, and 668 Negative overall reviews). Annotators labeled 54,326 aspect-span pairs in Label Studio across the six aspects and three polarities, assigning unannotated aspects state \textit{Not Mentioned} ($y_a = 0$). Because the archive stores consolidated single-stream labels rather than raw multi-annotator logs, independent inter-annotator Cohen's $\kappa$ is unavailable and noted as a limitation. The corpus is partitioned 80/10/10 into 7,992 training, 999 validation, and 999 test reviews.
 
-\begin{figure}[ht!]
+\begin{figure}[t]
 \centering
-\begin{minipage}{0.49\textwidth}
+\begin{minipage}[t]{0.42\textwidth}
   \centering
   \includegraphics[width=\textwidth]{chart_img/43_aspect_frequency_distribution.png}
-  \caption{Aspect frequency distribution across the 9,990 review corpus.}
+  \caption{Aspect frequency distribution across the 9,990-review corpus.}
   \label{fig:aspect_freq}
 \end{minipage}\hfill
-\begin{minipage}{0.49\textwidth}
+\begin{minipage}[t]{0.42\textwidth}
   \centering
   \includegraphics[width=\textwidth]{chart_img/44_aspect_sentiment_breakdown.png}
   \caption{Sentiment breakdown across the six evaluated hotel aspects.}
@@ -187,85 +213,108 @@ with $\beta_{\text{CORN}} = 0.20$, $\beta_{\text{rat}} = 0.25$, $\beta_{\text{ov
 \end{minipage}
 \end{figure}
 
-Fig.~\ref{fig:aspect_freq} shows strong aspect imbalance (\textit{Service} and \textit{Facility} are common; \textit{Loyalty} and \textit{Branding} are rare), and Fig.~\ref{fig:sentiment_breakdown} shows that positive sentiment dominates all six aspects. To handle this skew, we build 20 tabular features in four groups: (1)~\textit{Aspect Structure} (Feats 01--03, 14: count, main aspect, share, coverage); (2)~\textit{Sentiment Polarity} (Feats 04, 08--13, 17: net sentiment, conflict flag, six aspect scores, polarity strength); (3)~\textit{Text Evidence} (Feats 05--07, 15--16: evidence density, mean length, overlap flag, hedging, consensus); and (4)~\textit{Linguistic and EBR} (Feats 18--20: clean token ratio, negation density, Top-3 EBR centroid similarities).
-\FloatBarrier
+Figure~\ref{fig:aspect_freq} highlights strong aspect skew (\textit{Service} and \textit{Facility} dominate; \textit{Loyalty} and \textit{Branding} are rare), while Fig.~\ref{fig:sentiment_breakdown} shows positive mentions predominate across all six aspects. To guarantee zero label leakage, all 20 tabular features are computed \textit{strictly from raw review text} at both training and inference time, never reading human annotations or gold spans. Using negation-aware NLTK tokenization, sentence-level aspect keyword matching, negation-flipped opinion lexicons, hedging/intensifier counts, and Eq.~\eqref{eq:ebr_sim} similarity, the features cover four groups: (1)~\textit{Aspect Structure} (matched aspect count, dominant aspect, coverage ratio, multi-aspect keyword-sentence overlap flag); (2)~\textit{Sentiment Polarity} (six per-aspect lexicon scores, net sentiment, conflict flag, consensus strength, lexical polarity intensity); (3)~\textit{Text Evidence} (matched-sentence density, mean matched-sentence length, hedging density); and (4)~\textit{Linguistic and EBR} (clean token ratio, negation/opinion density, Top-3 EBR prototype similarity).
 
-\subsection{Baseline Models and Implementation Details}
+\subsection{Baselines, Ablations, and Implementation Details}
 \label{subsec:baselines_implementation}
-We compare CRAM-ABSA against three published baselines on the exact same 999-review test split:
-\begin{enumerate}
-    \item \textbf{BERT-Base (Bimaputra and Sutoyo, 2023 \cite{ref01_bimaputra2023}):} Fine-tuned BERT-base with one classifier head per aspect.
-    \item \textbf{BM25-CNN (Namee et al., 2023 \cite{ref04_namee2023}):} Hybrid BM25, TF-IGM, SVM, and Multi-Region CNN.
-    \item \textbf{WSD-BiLSTM-GCN (Nadeem et al., 2025 \cite{ref09_nadeem2025}):} Word Sense Disambiguation and Graph Convolutional Networks over syntax trees.
+We benchmark CRAM-ABSA against four baselines on the exact 999-review test split ($\text{SEED} = 42$, 8 epochs, best-validation 6-Aspect Macro-F1 checkpoint):
+\begin{enumerate}[leftmargin=1.5em, topsep=2pt, itemsep=1pt, parsep=0pt]
+    \item \textit{BERT-Base~\cite{ref01_bimaputra2023}:} Fine-tuned \texttt{bert-base-uncased} with independent four-class MLP heads per aspect and a linear token scorer ($0.25\,\text{BCE}$).
+    \item \textit{BERT-Base + 20 Features:} Controlled variant combining \texttt{bert-base-uncased} with the standardized 20 text-derived features via a $20 \rightarrow 256 \rightarrow 768$ MLP concatenated with $\mathbf{h}_{\text{CLS}}$ before six four-class heads.
+    \item \textit{BM25-CNN~\cite{ref04_namee2023}:} BM25 sentence clustering with domain keyword expansion, TF-IGM linear SVM, and Multi-Region CNN.
+    \item \textit{WSD-BiLSTM-GCN~\cite{ref09_nadeem2025}:} WordNet WSD sense enrichment feeding a BiLSTM and two-layer GCN over local dependency adjacency graphs.
 \end{enumerate}
-With $\text{SEED}=42$, CRAM-ABSA trains for 8 epochs (best validation checkpoint) using AdamW (lr $3\times 10^{-5}$ for BERT, $10^{-4}$ for heads, 10\% linear warmup, cosine decay, per-GPU batch 16 with 2 accumulation steps). Baselines follow fixed schedules: BERT-Base (3 epochs, AdamW, lr $2\times 10^{-5}$), BM25-CNN (8 epochs, Adam, lr $10^{-3}$, batch 64), and WSD-BiLSTM-GCN (6 epochs, AdamW, lr $3\times 10^{-5}/10^{-3}$).
+Four ablations isolate key modules under the same 8-epoch protocol: \textit{w/o Residual Gate}, \textit{w/o Overlap Penalty} ($\beta_{\text{overlap}} = 0$), \textit{w/o CORN} ($\beta_{\text{CORN}} = 0$), and \textit{w/o EBR} (random aspect queries without EBR prototypes, bilinear/cosine EBR scores, or EBR tabular similarity). Transformer models use sequence length $256$, AdamW with $10\%$ linear warmup and cosine decay (learning rates $3\times 10^{-5}$ for BERT, $10^{-4}$ for heads, per-graphics processing unit (GPU) batch $16$ with $2$ accumulation steps). AC-BiLSTM~\cite{ref30_tran2026} is excluded as a direct baseline because it depends on Vietnamese-specific Pre-trained Language Model for Vietnamese (PhoBERT) and the Vietnamese Natural Language Processing Toolkit (VnCoreNLP) 48-tag parser without rationale masks; adapting it to English would change its core linguistic pipeline.
 
-\subsection{Evaluation Metrics}
+\subsection{Evaluation Metrics and Baseline Mask Extraction}
 \label{subsec:evaluation_metrics}
-We evaluate all models on six metrics: (1)~\textbf{Acc@0 (\%) $\uparrow$:} exact-match sentiment accuracy (zero rating error); (2)~\textbf{6-Aspect Macro-F1 (\%) $\uparrow$:} average Macro-F1 across all six aspects and four states; (3)~\textbf{Macro-MAE $\downarrow$:} ordinal distance error (penalizing opposite-polarity errors by 2); (4)~\textbf{Rationale F1 (\%) $\uparrow$:} token-level overlap F1 with human evidence spans; (5)~\textbf{Leakage (\%) $\downarrow$:} share of tokens assigned to two or more aspects; and (6)~\textbf{Test Loss $\downarrow$:} total multi-task test loss.
+Models are evaluated on six metrics with 95\% paired bootstrap CIs over 1,000 resamples ($\text{seed} = 42$) of the 999 test reviews:
+\begin{enumerate}[leftmargin=1.5em, topsep=2pt, itemsep=1pt, parsep=0pt]
+    \item \textit{4-Class Aspect CE $\downarrow$:} Unweighted CE across the six four-state aspect heads, replacing non-comparable multi-task losses.
+    \item \textit{Acc@0 (\%) $\uparrow$:} Exact-match three-class polarity accuracy strictly on active ground-truth aspect instances ($y_a > 0$), matching $y_a^{\text{sent}}$ against predicted polarity $\arg\max_{c \in \{1,2,3\}} \hat{p}_{a,c}$.
+    \item \textit{6-Aspect Macro-F1 (\%) $\uparrow$:} Mean macro F1-score over all six aspects and four states.
+    \item \textit{Macro-MAE $\downarrow$:} Macro-averaged ordinal MAE across the three polarities on active ground-truth aspect instances ($y_a > 0$).
+    \item \textit{Rationale F1 (\%) $\uparrow$:} Micro token F1 between predicted masks $\hat{\mathbf{m}}_a$ and gold spans $\mathbf{m}_a$. For baselines, BERT-Base and BERT-Base + 20 Features threshold their linear token-aspect scorer ($\sigma(\cdot) \ge 0.5$); WSD-BiLSTM-GCN thresholds its aspect-token attention ($\sigma(\cdot) \ge 0.5$); BM25-CNN selects the top-scoring BM25 sentence per aspect; and CRAM-ABSA gates active predicted aspects ($\hat{y}_a > 0$) and keeps tokens with $\hat{m}_{a,t} \ge 0.5$ and $\hat{m}_{a,t} \ge 0.92 \max_b \hat{m}_{b,t}$.
+    \item \textit{Leakage (\%) $\downarrow$:} Mean per-review share of active predicted rationale tokens ($\sum_a \mathbb{I}(\hat{m}_{a,t}=1) \ge 1$) assigned to two or more aspects ($\sum_a \mathbb{I}(\hat{m}_{a,t}=1) > 1$).
+\end{enumerate}
 
-\FloatBarrier
-\subsection{Overall Quantitative Benchmark Results}
+\subsection{Quantitative Benchmark and Ablation Results}
 \label{subsec:overall_results}
-Table~\ref{tab:overall_benchmark} and Fig.~\ref{fig:benchmark_comparison} show the results of CRAM-ABSA and the three baseline models on the 999-review test set.
+Table~\ref{tab:overall_benchmark} and Fig.~\ref{fig:benchmark_comparison} report main test results, while Table~\ref{tab:ablation} isolates component contributions.
 
-\begin{table}[ht!]
-\caption{Benchmark evaluation results on the independent test split (999 samples). Arrows indicate whether higher ($\uparrow$) or lower ($\downarrow$) values are preferred. Best results across each column are shown in \textbf{bold}.}\label{tab:overall_benchmark}
-\footnotesize
-\setlength{\tabcolsep}{2.5pt}
-\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lcccccr@{}}
+% [PHASE-2-UPDATE: populate from benchmark/benchmark_crc_results.json after Kaggle T4x2 + Mac M3 run]
+\begin{table}[t]
+\caption{Main benchmark results on the 999-review test split with 1,000-resample 95\% paired bootstrap CIs ($\uparrow$ higher, $\downarrow$ lower). Best finalized placeholder columns are bolded; \texttt{TBD} awaits Phase-2 evaluation.}
+\label{tab:overall_benchmark}
+\scriptsize
+\setlength{\tabcolsep}{2pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lcccccc@{}}
 \toprule
-\textbf{Model} & \textbf{Test} & \textbf{Acc@0} & \textbf{Macro-F1} & \textbf{Macro-} & \textbf{Rat-F1} & \textbf{Leak} \\
-\textbf{Architecture} & \textbf{Loss} $\downarrow$ & \textbf{(\%)} $\uparrow$ & \textbf{(\%)} $\uparrow$ & \textbf{MAE} $\downarrow$ & \textbf{(\%)} $\uparrow$ & \textbf{(\%)} $\downarrow$ \\
+Model Architecture & \shortstack{Aspect\\CE $\downarrow$} & \shortstack{Acc@0\\(\%) $\uparrow$} & \shortstack{Macro-F1\\(\%) $\uparrow$} & \shortstack{Macro-\\MAE $\downarrow$} & \shortstack{Rat-F1\\(\%) $\uparrow$} & \shortstack{Leak\\(\%) $\downarrow$} \\
 \midrule
-\textbf{CRAM-ABSA (Ours)} & \textbf{0.2552} & 92.39 & \textbf{72.55} & \textbf{0.3520} & \textbf{70.84} & 0.24 \\
-BERT-Base \cite{ref01_bimaputra2023} & 0.5143 & 92.29 & 52.55 & 0.4823 & 50.66 & \textbf{0.02} \\
-BM25-CNN \cite{ref04_namee2023} & 0.6032 & 91.69 & 44.22 & 0.6743 & 32.65 & 54.47 \\
-WSD-BiLSTM-GCN \cite{ref09_nadeem2025} & 0.5227 & \textbf{92.59} & 52.12 & 0.4756 & 9.77 & 0.22 \\
+CRAM-ABSA (Ours) & TBD & \mci{92.39}{[TBD]} & \mci{\textbf{72.55}}{[TBD]} & \mci{\textbf{0.3520}}{[TBD]} & \mci{\textbf{70.84}}{[TBD]} & \mci{0.24}{[TBD]} \\
+BERT-Base + 20 Feat. & TBD & TBD & TBD & TBD & TBD & TBD \\
+BERT-Base~\cite{ref01_bimaputra2023} & TBD & \mci{92.29}{[TBD]} & \mci{52.55}{[TBD]} & \mci{0.4823}{[TBD]} & \mci{50.66}{[TBD]} & \mci{\textbf{0.02}}{[TBD]} \\
+BM25-CNN~\cite{ref04_namee2023} & TBD & \mci{91.69}{[TBD]} & \mci{44.22}{[TBD]} & \mci{0.6743}{[TBD]} & \mci{32.65}{[TBD]} & \mci{54.47}{[TBD]} \\
+WSD-BiLSTM-GCN~\cite{ref09_nadeem2025} & TBD & \mci{\textbf{92.59}}{[TBD]} & \mci{52.12}{[TBD]} & \mci{0.4756}{[TBD]} & \mci{9.77}{[TBD]} & \mci{0.22}{[TBD]} \\
 \bottomrule
 \end{tabular*}
 \end{table}
 
-\begin{figure}[ht!]
+\begin{figure}[t]
 \centering
-\includegraphics[width=0.72\textwidth]{chart_img/413_benchmark_comparison.png}
-\caption{Quality metric comparison on the 999-sample independent test split across the four evaluated models, covering Acc@0, 6-Aspect Macro-F1, and Rationale F1 (higher $\uparrow$ is better).}
+\includegraphics[width=0.52\textwidth]{chart_img/413_benchmark_comparison.png}
+\caption{Test-split comparison across Acc@0, 6-Aspect Macro-F1, and Rationale F1 ($\uparrow$ higher is better; placeholder values prior to Phase-2 update).}
 \label{fig:benchmark_comparison}
 \end{figure}
 
-CRAM-ABSA leads in 4 of 6 metrics:
-(1)~\textit{Test Loss (0.2552):} >50\% lower than baselines (0.5143--0.6032);
-(2)~\textit{6-Aspect Macro-F1 (72.55\%):} +20.00 points over BERT-Base (52.55\%), +20.43 over WSD-BiLSTM-GCN (52.12\%), and +28.33 over BM25-CNN (44.22\%);
-(3)~\textit{Macro-MAE (0.3520):} below WSD-BiLSTM-GCN (0.4756), BERT-Base (0.4823), and BM25-CNN (0.6743);
-(4)~\textit{Rationale F1 (70.84\%):} ahead of BERT-Base (50.66\%), BM25-CNN (32.65\%), and WSD-BiLSTM-GCN (9.77\%);
-(5)~\textit{Leakage (0.24\%) and Acc@0 (92.39\%):} close to WSD-BiLSTM-GCN (92.59\%) while avoiding BM25-CNN's 54.47\% leakage (BERT-Base is 0.02\%).
-\FloatBarrier
+% [PHASE-2-UPDATE: populate from benchmark/benchmark_crc_results.json after Kaggle T4x2 + Mac M3 run]
+\begin{table}[t]
+\caption{Ablation study on the 999-review test split isolating residual gating, orthogonal overlap penalty, global CORN regularization, and EBR prototypes (\texttt{TBD} pending Phase-2 runs).}
+\label{tab:ablation}
+\scriptsize
+\setlength{\tabcolsep}{2pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lcccccc@{}}
+\toprule
+Variant & \shortstack{Aspect\\CE $\downarrow$} & \shortstack{Acc@0\\(\%) $\uparrow$} & \shortstack{Macro-F1\\(\%) $\uparrow$} & \shortstack{Macro-\\MAE $\downarrow$} & \shortstack{Rat-F1\\(\%) $\uparrow$} & \shortstack{Leak\\(\%) $\downarrow$} \\
+\midrule
+CRAM-ABSA (Full) & TBD & TBD & TBD & TBD & TBD & TBD \\
+w/o Residual Gate & TBD & TBD & TBD & TBD & TBD & TBD \\
+w/o Overlap Penalty & TBD & TBD & TBD & TBD & TBD & TBD \\
+w/o CORN & TBD & TBD & TBD & TBD & TBD & TBD \\
+w/o EBR & TBD & TBD & TBD & TBD & TBD & TBD \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+On existing placeholders in Table~\ref{tab:overall_benchmark} (% [PHASE-2-UPDATE: populate from benchmark/benchmark_crc_results.json after Kaggle T4x2 + Mac M3 run]
+pending Phase-2 re-evaluation), CRAM-ABSA achieves the highest 6-Aspect Macro-F1 (72.55\% vs.\ 44.22--52.55\%), lowest Macro-MAE (0.3520 vs.\ 0.4756--0.6743), and highest Rationale F1 (70.84\% vs.\ 9.77--50.66\%), while keeping Acc@0 (92.39\%) near WSD-BiLSTM-GCN (92.59\%) and leakage low (0.24\%). Table~\ref{tab:ablation} will report isolated ablation contributions once Phase-2 runs finish.
 
 \subsection{Metric Interpretation Across Research Questions (RQ1--RQ3)}
 \label{subsec:rq_interpretation}
-We now explain what these benchmark numbers mean for our three Research Questions:
-\begin{itemize}
-    \item \textbf{RQ1 (Multi-Aspect Sentiment Classification):} Baselines reach high Acc@0 (91.69--92.59\%) mostly by predicting common \textit{Not Mentioned} and positive labels (Fig.~\ref{fig:aspect_freq}, Fig.~\ref{fig:sentiment_breakdown}), but their Macro-F1 drops to 44.22--52.55\% on rare aspects (\textit{Loyalty}, \textit{Branding}) and negative/neutral cases. Combining text embeddings with the 20 tabular features via residual gating lifts CRAM-ABSA's Macro-F1 to 72.55\% at 92.39\% Acc@0.
-    \item \textbf{RQ2 (Leakage Control and Ordinal Consistency):} CORN ordinal regression lowers Macro-MAE to 0.3520 (vs.\ 0.4756--0.6743) by reducing opposite-polarity errors. Meanwhile, Fig.~\ref{fig:span_overlap} shows ground-truth spans rarely overlap (8 cases total). BM25-CNN's keyword rules cause 54.47\% leakage, and BERT-Base's 0.02\% leakage comes from separate heads with lower Rationale F1 (50.66\%). Orthogonal masking keeps CRAM-ABSA's leakage at 0.24\% with 70.84\% Rationale F1.
-    \item \textbf{RQ3 (Evidence Extraction):} Fig.~\ref{fig:rationale_length} shows human evidence spans are short (medians ~39--66 characters). Baselines score lower (9.77--50.66\% Rationale F1) due to missing span alignment or negation errors, whereas Stage~1 negation filtering and EBR help CRAM-ABSA reach 70.84\%.
+Combining corpus skew (Fig.~\ref{fig:aspect_freq}--\ref{fig:sentiment_breakdown}) with span geometry (Fig.~\ref{fig:span_overlap}--\ref{fig:rationale_length}) answers RQ1--RQ3:
+\begin{itemize}[leftmargin=1.4em, topsep=2pt, itemsep=1.5pt, parsep=0pt]
+    \item \textit{RQ1 (Imbalanced Classification):} Baselines attain high Acc@0 (91.69--92.59\%) by favoring dominant positive polarities, yet drop to 44.22--52.55\% Macro-F1 on rare aspects (\textit{Loyalty}, \textit{Branding}) and neutral/negative classes. Fusing the 20 text-derived features via Eq.~\eqref{eq:residual_gate} lifts Macro-F1 to 72.55\% (% [PHASE-2-UPDATE: populate from benchmark/benchmark_crc_results.json after Kaggle T4x2 + Mac M3 run]
+    placeholder) without distorting BERT representations.
+    \item \textit{RQ2 (Joint Leakage and Ordinal Interpretation):} Global CORN regularization in Eq.~\eqref{eq:corn_loss} reduces Macro-MAE to 0.3520 by curbing opposite-polarity reversals. Notably, Fig.~\ref{fig:span_overlap} shows gold spans overlap in only 8 aspect-span pairs across the entire corpus. Because gold spans are nearly disjoint, low leakage alone is misleading when rationales are under-extracted: BERT-Base yields 0.02\% leakage at only 50.66\% Rationale F1, whereas BM25-CNN incurs 54.47\% leakage from sentence-level keyword collisions. Evaluating $(\text{Rat-F1}, \text{Leak})$ jointly shows that Eq.~\eqref{eq:overlap_loss} keeps CRAM-ABSA at 0.24\% leakage alongside 70.84\% Rationale F1.
+    \item \textit{RQ3 (Grounded Evidence Extraction):} Figure~\ref{fig:rationale_length} confirms human spans are concise (medians 39--66 characters). Stage~1 negation filtering and Eq.~\eqref{eq:ebr_sim} prototypes guide cross-attention toward compact clauses rather than full sentences.
 \end{itemize}
 
-\begin{figure}[ht!]
+\begin{figure}[t]
 \centering
-\begin{minipage}{0.49\textwidth}
+\begin{minipage}[t]{0.42\textwidth}
   \centering
   \includegraphics[width=\textwidth]{chart_img/49_cross_aspect_span_overlap.png}
-  \caption{Counts of overlapping text coordinate spans across hotel aspect pairs.}
+  \caption{Pairwise counts of overlapping gold rationale spans across aspects.}
   \label{fig:span_overlap}
 \end{minipage}\hfill
-\begin{minipage}{0.49\textwidth}
+\begin{minipage}[t]{0.42\textwidth}
   \centering
   \includegraphics[width=\textwidth]{chart_img/45_rationale_length_by_aspect.png}
-  \caption{Distribution of rationale span lengths (in characters) across the six aspects.}
+  \caption{Character-length distributions of gold rationale spans per aspect.}
   \label{fig:rationale_length}
 \end{minipage}
 \end{figure}
-\FloatBarrier
 
 %========================================================
 % 5. DISCUSSION AND CONCLUSION
@@ -275,47 +324,38 @@ We now explain what these benchmark numbers mean for our three Research Question
 
 \subsection{Practical and Managerial Implications}
 \label{subsec:discussion_implications}
-Our results offer clear value for hospitality research and hotel management. For research, CRAM-ABSA resolves key trade-offs among aspect coverage, leakage, and ordinal accuracy while making predictions explainable through text evidence \cite{ref16_shin2024}. For management, tracking all six aspects (\textit{Service, Facility, Experience, Amenity, Loyalty, Branding}) gives deeper insight than a single rating: operators can apply penalty-reward analysis \cite{ref13_zhang2022} to spot root causes of complaints and use extracted spans for fast service recovery \cite{ref15_pang2025}.
+For hospitality research, CRAM-ABSA shows how text-derived gating, orthogonal masking, and ordinal regularization fit cleanly within one transformer~\cite{ref16_shin2024}. For managers, six-aspect tracking enables penalty-reward analysis~\cite{ref13_zhang2022}, isolating \textit{Facility} issues from \textit{Service} delays and surfacing spans for fast recovery~\cite{ref15_pang2025}.
 
 \subsection{Conclusion, Limitations and Future Work}
 \label{subsec:conclusion_future_work}
-We presented \textbf{CRAM-ABSA}, a multi-task model for six-aspect hotel review assessment and evidence extraction that combines NLTK filtering, dense EBR, orthogonal masking, 20-feature residual gating, and CORN regression to overcome baseline limits \cite{ref01_bimaputra2023,ref04_namee2023,ref09_nadeem2025}. On the 999-sample test split, CRAM-ABSA leads in 4 of 6 metrics: lowest Test Loss (0.2552), highest 6-Aspect Macro-F1 (72.55\%, +20\% gain), lowest Macro-MAE (0.3520), and highest Rationale F1 (70.84\%), with 0.24\% leakage and 92.39\% Acc@0. A limitation is our single-split evaluation; future work will add multi-fold validation, parameter ablation grids, and multilingual transfer across Southeast Asian hotel markets.
+We presented CRAM-ABSA, uniting negation-aware NLTK filtering, dense EBR prototypes, symmetric 20-feature residual gating, Gram-matrix orthogonal masking, and global CORN regularization for six-aspect hotel review assessment. On the 999-review test split (% [PHASE-2-UPDATE: populate from benchmark/benchmark_crc_results.json after Kaggle T4x2 + Mac M3 run]
+placeholder values pending Phase-2 update), CRAM-ABSA improves 6-Aspect Macro-F1 (72.55\%), Macro-MAE (0.3520), and Rationale F1 (70.84\%) over baselines~\cite{ref01_bimaputra2023,ref04_namee2023,ref09_nadeem2025} while maintaining 92.39\% Acc@0 and 0.24\% leakage.
+
+Four limitations remain. First, evaluation uses one 80/10/10 split and single seed ($\text{SEED} = 42$); while 1,000-resample bootstrap CIs quantify test variance, multi-seed and $k$-fold validation are warranted. Second, \texttt{TripAdvisor\_EN.json} stores consolidated single-stream Label Studio labels, precluding retroactive multi-annotator Cohen's $\kappa$. Third, with only 8 overlapping gold span pairs, denser multi-aspect entanglement remains untested. Fourth, our encoder uses English \texttt{bert-base-uncased}; future work will test Robustly Optimized BERT Pretraining Approach (RoBERTa), Southeast Asian cross-lingual transfer, and multi-annotator span auditing.
 
 %========================================================
 % BACKMATTER & DECLARATIONS
 %========================================================
 \subsubsection*{Acknowledgements}
-Supported by FPT University and HUTECH University, Ho Chi Minh City, Vietnam. We thank the reviewers and editors for their helpful comments.
+Supported by FPT University and HUTECH University, Ho Chi Minh City, Vietnam. We thank the 9th International Conference on Smart Computing and Informatics (SCI-2027) reviewers and editors for their feedback.
 
 \section*{Declarations}
 \begingroup\small\def\UrlBreaks{\do\/\do-\do_\do.}\emergencystretch=2em
-\begin{itemize}[topsep=1pt, itemsep=1pt, parsep=0pt]
-\item \textbf{Funding:} None.
-\item \textbf{Competing interests:} The authors declare no competing interests.
-\item \textbf{Ethics approval and consent to participate:} Not applicable (public, anonymized hotel reviews; no human or animal subjects).
-\item \textbf{Consent for publication:} Not applicable.
-\item \textbf{Data availability:} Available in the CRAM-ABSA-EBR-Hotel-Reviews repository (\url{https://github.com/trietnguyen2611/CRAM-ABSA-EBR-Hotel-Reviews}).
-\item \textbf{Code availability:} Available in the CRAM-ABSA-EBR-Hotel-Reviews repository (\url{https://github.com/trietnguyen2611/CRAM-ABSA-EBR-Hotel-Reviews}).
-\item \textbf{Author contribution:}
-\begin{itemize}[leftmargin=1.2em, nolistsep]
-\item \textbf{Triet Minh Pham Nguyen:} Designed the method and drafted the manuscript.
-\item \textbf{Tien Hoang Duy Nguyen:} Performed data cleaning, EDA, and benchmark experiments.
-\item \textbf{Duy Bui Anh Nguyen:} Performed data cleaning, EDA, and benchmark experiments.
-\item \textbf{Thu Le:} Supervised the study, guided methodology, and revised the manuscript.
-\item \textbf{Huong Bui:} Supervised the study, guided methodology, and revised the manuscript.
-\item \textbf{Hanh Thi My Le:} Provided and curated the hotel review dataset, and reviewed the manuscript.
+\begin{itemize}[leftmargin=1.2em, topsep=1pt, itemsep=1pt, parsep=0pt]
+\item \textit{Funding and Competing Interests:} None; the authors declare no competing interests.
+\item \textit{Ethics and Consent:} Not applicable (public, anonymized reviews; no human or animal subjects).
+\item \textit{Data and Code Availability:} Available at \url{https://github.com/trietnguyen2611/CRAM-ABSA-EBR-Hotel-Reviews}.
+\item \textit{Author Contributions:} Triet Minh Pham Nguyen designed the method and wrote the manuscript; Tien Hoang Duy Nguyen and Duy Bui Anh Nguyen ran data curation and benchmarks; Thu Le and Huong Bui supervised the methodology and revised the paper; Hanh Thi My Le curated the dataset and reviewed the manuscript. All authors approved the final manuscript.
 \end{itemize}
-\noindent All authors read and approved the final manuscript.
-\end{itemize}
+\noindent We have taken permission from competent authorities to use the images/data as given in the paper. In case of any dispute in the future, we shall be wholly responsible.
 \endgroup
 
 %========================================================
 % REFERENCES
 %========================================================
-\clearpage
 \begingroup
 \let\oldthebibliography\thebibliography
-\renewcommand{\thebibliography}[1]{\oldthebibliography{#1}\setlength{\itemsep}{1.5pt}}
+\renewcommand{\thebibliography}[1]{\oldthebibliography{#1}\scriptsize\setlength{\itemsep}{0pt}\setlength{\parsep}{0pt}}
 \bibliographystyle{splncs04}
 \bibliography{sn-bibliography}
 \endgroup

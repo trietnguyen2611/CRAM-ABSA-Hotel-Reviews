@@ -1166,6 +1166,9 @@ if TORCH_AVAILABLE:
             use_cross_attn=True,
             use_mlp_multi_pol=False,
             attn_implementation=None,
+            use_gate=True,
+            use_ebr=True,
+            use_gate_v1_clean=False,
         ):
             super().__init__()
             self.num_aspects = num_aspects
@@ -1174,6 +1177,9 @@ if TORCH_AVAILABLE:
             self.max_comment_len = max_comment_len
             self.use_cross_attn = use_cross_attn
             self.use_mlp_multi_pol = bool(use_mlp_multi_pol)
+            self.use_gate = bool(use_gate)
+            self.use_ebr = bool(use_ebr)
+            self.use_gate_v1_clean = bool(use_gate_v1_clean)
             self.canonical_aspects = list(CANONICAL_ASPECTS)
             self.has_trained_token_polarity = False
             self.has_trained_multi_pol = False
@@ -1257,15 +1263,34 @@ if TORCH_AVAILABLE:
                 else:
                     dense_in = dense_features
 
-                feat_emb = self.feature_proj(dense_in)
-                conditioned_seq = seq_hidden + self.residual_gate * feat_emb.unsqueeze(1)
-                conditioned_cls = cls_hidden + feat_emb
+                if not self.use_ebr and dense_in.size(-1) > 19:
+                    dense_in = dense_in.clone()
+                    dense_in[:, 19] = 0.0
 
-                token_proj = self.rationale_proj(conditioned_seq)
-                proto_norm = F.normalize(self.ebr_aspect_prototypes, p=2, dim=-1)
-                token_norm = F.normalize(token_proj, p=2, dim=-1)
-                bilinear_scores = torch.einsum("bld,ad->bal", token_proj, self.ebr_aspect_prototypes) / math.sqrt(self.hidden_dim)
-                cosine_scores = torch.einsum("bld,ad->bal", token_norm, proto_norm)
+                if self.use_gate_v1_clean:
+                    if self.use_gate:
+                        feat_emb = self.feature_proj(dense_in)
+                        gated_feat = self.residual_gate * feat_emb
+                    else:
+                        gated_feat = torch.zeros_like(cls_hidden)
+                    conditioned_seq = seq_hidden + gated_feat.unsqueeze(1)
+                    conditioned_cls = cls_hidden + gated_feat
+                    asp_feat = gated_feat
+                else:
+                    feat_emb = self.feature_proj(dense_in)
+                    conditioned_seq = seq_hidden + self.residual_gate * feat_emb.unsqueeze(1)
+                    conditioned_cls = cls_hidden + feat_emb
+                    asp_feat = feat_emb
+
+                if self.use_ebr:
+                    token_proj = self.rationale_proj(conditioned_seq)
+                    proto_norm = F.normalize(self.ebr_aspect_prototypes, p=2, dim=-1)
+                    token_norm = F.normalize(token_proj, p=2, dim=-1)
+                    bilinear_scores = torch.einsum("bld,ad->bal", token_proj, self.ebr_aspect_prototypes) / math.sqrt(self.hidden_dim)
+                    cosine_scores = torch.einsum("bld,ad->bal", token_norm, proto_norm)
+                else:
+                    bilinear_scores = None
+                    cosine_scores = None
 
                 if self.use_cross_attn and hasattr(self, "aspect_cross_attn"):
                     queries = self.ebr_aspect_prototypes.unsqueeze(0).expand(bsz, -1, -1)
@@ -1280,10 +1305,16 @@ if TORCH_AVAILABLE:
                     )
                     valid_len = attention_mask.sum(dim=-1, keepdim=True).unsqueeze(1).float().clamp(min=1.0)
                     rel_attn = (cross_attn_weights * valid_len).clamp(min=1e-4)
-                    raw_rat_logits = bilinear_scores + cosine_scores + 0.5 * torch.log(rel_attn) + self.rationale_bias
+                    if self.use_ebr:
+                        raw_rat_logits = bilinear_scores + cosine_scores + 0.5 * torch.log(rel_attn) + self.rationale_bias
+                    else:
+                        raw_rat_logits = 0.5 * torch.log(rel_attn) + self.rationale_bias
                 else:
                     cross_ctx = None
-                    raw_rat_logits = bilinear_scores + cosine_scores + self.rationale_bias
+                    if self.use_ebr:
+                        raw_rat_logits = bilinear_scores + cosine_scores + self.rationale_bias
+                    else:
+                        raw_rat_logits = self.rationale_bias.unsqueeze(0).expand(bsz, -1, seq_hidden.size(1))
 
                 pad_mask = attention_mask.unsqueeze(1).float()
                 raw_rat_probs = torch.sigmoid(raw_rat_logits) * pad_mask
@@ -1295,7 +1326,7 @@ if TORCH_AVAILABLE:
                 aspect_logits_list = []
                 multi_pol_logits_list = []
                 for a_idx in range(self.num_aspects):
-                    asp_ctx = torch.cat([masked_pooled[:, a_idx, :], feat_emb], dim=-1)
+                    asp_ctx = torch.cat([masked_pooled[:, a_idx, :], asp_feat], dim=-1)
                     aspect_logits_list.append(self.aspect_classifiers[a_idx](asp_ctx))
                     multi_pol_logits_list.append(self.aspect_multi_pol_head(asp_ctx))
 
@@ -1463,6 +1494,93 @@ if TORCH_AVAILABLE:
             return " ".join(seg["text"] for seg in segs).strip() or review_text.strip()
 
 
+    class Paper1BERTFeat20Model(nn.Module):
+        def __init__(
+            self,
+            backbone_name="bert-base-uncased",
+            hidden_size_bert=768,
+            hidden_size_classifier=50,
+            num_features=20,
+            proj_dim=256,
+            num_aspects=6,
+            num_sent_classes=4,
+        ):
+            super().__init__()
+            self.num_aspects = num_aspects
+            self.bert = AutoModel.from_pretrained(backbone_name)
+            self.hidden_dim = int(getattr(self.bert.config, "hidden_size", hidden_size_bert))
+            self.feature_proj = nn.Sequential(
+                nn.Linear(num_features, proj_dim),
+                nn.LayerNorm(proj_dim),
+                nn.GELU(),
+                nn.Dropout(0.15),
+                nn.Linear(proj_dim, self.hidden_dim),
+                nn.LayerNorm(self.hidden_dim)
+            )
+            self.aspect_heads = nn.ModuleList([
+                nn.Sequential(
+                    nn.Linear(self.hidden_dim * 2, hidden_size_classifier),
+                    nn.ReLU(),
+                    nn.Dropout(0.1),
+                    nn.Linear(hidden_size_classifier, num_sent_classes)
+                )
+                for _ in range(num_aspects)
+            ])
+            self.token_scorer = nn.Linear(self.hidden_dim, num_aspects)
+
+        def forward(self, input_ids, attention_mask, dense_features):
+            out = self.bert(input_ids=input_ids, attention_mask=attention_mask)
+            use_mps_fp32 = (input_ids.device.type == "mps")
+            head_ctx = torch.amp.autocast(device_type="mps", enabled=False) if use_mps_fp32 else nullcontext()
+            with head_ctx:
+                seq_h = out.last_hidden_state.float() if use_mps_fp32 else out.last_hidden_state
+                cls_h = seq_h[:, 0, :]
+                dense_in = dense_features.float() if use_mps_fp32 else dense_features
+                feat_emb = self.feature_proj(dense_in)
+                if feat_emb.dtype != cls_h.dtype:
+                    feat_emb = feat_emb.to(dtype=cls_h.dtype)
+                fused_cls = torch.cat([cls_h, feat_emb], dim=-1)
+                tok_scores = torch.sigmoid(self.token_scorer(seq_h)).transpose(1, 2) * attention_mask.unsqueeze(1).float()
+                return {
+                    "aspect_logits": torch.stack([head(fused_cls) for head in self.aspect_heads], dim=1),
+                    "rationale_probs": tok_scores
+                }
+
+        @torch.no_grad()
+        def extract_aspect_segments(
+            self,
+            aspect_idx: int,
+            pred_cls: int,
+            review_text: str,
+            outputs: Dict[str, torch.Tensor],
+            input_ids: torch.Tensor,
+            attention_mask: torch.Tensor,
+            bert_tok,
+        ) -> List[Dict[str, str]]:
+            return _extract_transformer_aspect_segments(
+                aspect_idx=aspect_idx,
+                pred_cls=pred_cls,
+                raw_text=review_text,
+                outputs=outputs,
+                input_ids=input_ids,
+                attention_mask=attention_mask,
+                tokenizer=bert_tok,
+                gru_tok_set=None,
+                has_trained_token_polarity=False,
+                model_weight=0.55,
+                gru_weight=0.0,
+                ebr_weight=0.45,
+            )
+
+        @torch.no_grad()
+        def extract_evidence_span(self, aspect_idx: int, review_text: str, outputs: Dict[str, torch.Tensor], input_ids: torch.Tensor, attention_mask: torch.Tensor, bert_tok) -> str:
+            pred_cls = int(outputs["aspect_logits"][0, aspect_idx].argmax().item()) if "aspect_logits" in outputs else 2
+            if pred_cls == 0:
+                pred_cls = 2
+            segs = self.extract_aspect_segments(aspect_idx, pred_cls, review_text, outputs, input_ids, attention_mask, bert_tok)
+            return " ".join(seg["text"] for seg in segs).strip() or review_text.strip()
+
+
     class Paper4MultiRegionCNN(nn.Module):
         def __init__(self, vocab_size=6001, w2v_dim=100, region_sizes=(2, 3, 4), filters_per_region=2, num_aspects=6, num_sent_classes=4):
             super().__init__()
@@ -1583,6 +1701,93 @@ if TORCH_AVAILABLE:
             return " ".join(seg["text"] for seg in segs).strip() or review_text.strip()
 
 
+    class Paper1BERTFeat20Model(nn.Module):
+        def __init__(
+            self,
+            backbone_name="bert-base-uncased",
+            hidden_size_bert=768,
+            hidden_size_classifier=50,
+            num_features=20,
+            proj_dim=256,
+            num_aspects=6,
+            num_sent_classes=4,
+        ):
+            super().__init__()
+            self.num_aspects = num_aspects
+            self.bert = AutoModel.from_pretrained(backbone_name)
+            self.hidden_dim = int(getattr(self.bert.config, "hidden_size", hidden_size_bert))
+            self.feature_proj = nn.Sequential(
+                nn.Linear(num_features, proj_dim),
+                nn.LayerNorm(proj_dim),
+                nn.GELU(),
+                nn.Dropout(0.15),
+                nn.Linear(proj_dim, self.hidden_dim),
+                nn.LayerNorm(self.hidden_dim)
+            )
+            self.aspect_heads = nn.ModuleList([
+                nn.Sequential(
+                    nn.Linear(self.hidden_dim * 2, hidden_size_classifier),
+                    nn.ReLU(),
+                    nn.Dropout(0.1),
+                    nn.Linear(hidden_size_classifier, num_sent_classes)
+                )
+                for _ in range(num_aspects)
+            ])
+            self.token_scorer = nn.Linear(self.hidden_dim, num_aspects)
+
+        def forward(self, input_ids, attention_mask, dense_features):
+            out = self.bert(input_ids=input_ids, attention_mask=attention_mask)
+            use_mps_fp32 = (input_ids.device.type == "mps")
+            head_ctx = torch.amp.autocast(device_type="mps", enabled=False) if use_mps_fp32 else nullcontext()
+            with head_ctx:
+                seq_h = out.last_hidden_state.float() if use_mps_fp32 else out.last_hidden_state
+                cls_h = seq_h[:, 0, :]
+                dense_in = dense_features.float() if use_mps_fp32 else dense_features
+                feat_emb = self.feature_proj(dense_in)
+                if feat_emb.dtype != cls_h.dtype:
+                    feat_emb = feat_emb.to(dtype=cls_h.dtype)
+                fused_cls = torch.cat([cls_h, feat_emb], dim=-1)
+                tok_scores = torch.sigmoid(self.token_scorer(seq_h)).transpose(1, 2) * attention_mask.unsqueeze(1).float()
+                return {
+                    "aspect_logits": torch.stack([head(fused_cls) for head in self.aspect_heads], dim=1),
+                    "rationale_probs": tok_scores
+                }
+
+        @torch.no_grad()
+        def extract_aspect_segments(
+            self,
+            aspect_idx: int,
+            pred_cls: int,
+            review_text: str,
+            outputs: Dict[str, torch.Tensor],
+            input_ids: torch.Tensor,
+            attention_mask: torch.Tensor,
+            bert_tok,
+        ) -> List[Dict[str, str]]:
+            return _extract_transformer_aspect_segments(
+                aspect_idx=aspect_idx,
+                pred_cls=pred_cls,
+                raw_text=review_text,
+                outputs=outputs,
+                input_ids=input_ids,
+                attention_mask=attention_mask,
+                tokenizer=bert_tok,
+                gru_tok_set=None,
+                has_trained_token_polarity=False,
+                model_weight=0.55,
+                gru_weight=0.0,
+                ebr_weight=0.45,
+            )
+
+        @torch.no_grad()
+        def extract_evidence_span(self, aspect_idx: int, review_text: str, outputs: Dict[str, torch.Tensor], input_ids: torch.Tensor, attention_mask: torch.Tensor, bert_tok) -> str:
+            pred_cls = int(outputs["aspect_logits"][0, aspect_idx].argmax().item()) if "aspect_logits" in outputs else 2
+            if pred_cls == 0:
+                pred_cls = 2
+            segs = self.extract_aspect_segments(aspect_idx, pred_cls, review_text, outputs, input_ids, attention_mask, bert_tok)
+            return " ".join(seg["text"] for seg in segs).strip() or review_text.strip()
+
+
 def get_shared_bert_tokenizer(backbone_name: str = "bert-base-uncased"):
     key = str(backbone_name or "bert-base-uncased")
     tok = _CACHED_TOKENIZERS.get(key)
@@ -1616,12 +1821,14 @@ def load_model_bundle(model_path: Path) -> Dict[str, Any]:
             arch = "paper9_wsd_bilstm_gcn"
         elif "svm_weights" in state_keys:
             arch = "paper4_bm25_tfigm_svm_cnn"
+        elif "token_scorer.weight" in state_keys and "feature_proj.0.weight" in state_keys:
+            arch = "paper1_bert_feat20"
         elif "token_scorer.weight" in state_keys:
             arch = "paper1_bert"
         else:
             arch = "cram_absa"
 
-    if arch in ("paper1_bert", "paper9_wsd_bilstm_gcn"):
+    if arch in ("paper1_bert", "paper1_bert_feat20", "paper9_wsd_bilstm_gcn"):
         backbone_name = str(ckpt.get("backbone_name") or "bert-base-uncased")
         max_seq_len = int(ckpt.get("max_seq_len") or 256)
     elif arch == "paper4_bm25_tfigm_svm_cnn":
@@ -1652,6 +1859,16 @@ def load_model_bundle(model_path: Path) -> Dict[str, Any]:
                 raw_sd[f"aspect_heads.{i}.3.weight"] = raw_sd[ak_w]
             if ak_b in raw_sd and f"aspect_heads.{i}.3.bias" not in raw_sd:
                 raw_sd[f"aspect_heads.{i}.3.bias"] = raw_sd[ak_b]
+    elif arch == "paper1_bert_feat20":
+        in_feat_p1 = int(ckpt.get("num_features") or (raw_sd["feature_proj.0.weight"].shape[1] if "feature_proj.0.weight" in raw_sd else 20))
+        proj_dim_p1 = int(ckpt.get("proj_dim") or (raw_sd["feature_proj.0.weight"].shape[0] if "feature_proj.0.weight" in raw_sd else 256))
+        hidden_cls_p1 = int(ckpt.get("hidden_size_classifier") or (raw_sd["aspect_heads.0.0.weight"].shape[0] if "aspect_heads.0.0.weight" in raw_sd else 50))
+        net = Paper1BERTFeat20Model(
+            backbone_name=backbone_name,
+            hidden_size_classifier=hidden_cls_p1,
+            num_features=in_feat_p1,
+            proj_dim=proj_dim_p1,
+        )
     elif arch == "paper4_bm25_tfigm_svm_cnn":
         v_size = raw_sd["embedding.weight"].shape[0]
         net = Paper4MultiRegionCNN(vocab_size=v_size)
@@ -1661,6 +1878,10 @@ def load_model_bundle(model_path: Path) -> Dict[str, Any]:
         has_cross = any(k.startswith("aspect_cross_attn.") for k in state_keys)
         in_feat = raw_sd["feature_proj.0.weight"].shape[1] if "feature_proj.0.weight" in raw_sd else 20
         corn_dim = raw_sd["corn_head.4.weight"].shape[0] if "corn_head.4.weight" in raw_sd else 2
+        ablation_mode = str(ckpt.get("ablation_mode", "") or "")
+        use_gate_v1_clean = bool(ckpt.get("use_gate_v1_clean", False))
+        use_gate = bool(ckpt.get("use_gate", ablation_mode != "no_gate"))
+        use_ebr = bool(ckpt.get("use_ebr", ablation_mode != "no_ebr"))
         net = CRAM_ABSA_MultiAspectModel(
             backbone_name=backbone_name,
             hidden_dim=hidden_dim,
@@ -1670,6 +1891,9 @@ def load_model_bundle(model_path: Path) -> Dict[str, Any]:
             corn_out_dim=corn_dim,
             use_cross_attn=has_cross,
             use_mlp_multi_pol=use_mlp_mp,
+            use_gate=use_gate,
+            use_ebr=use_ebr,
+            use_gate_v1_clean=use_gate_v1_clean,
         )
         arch = "cram_absa"
 
@@ -1691,6 +1915,7 @@ def load_model_bundle(model_path: Path) -> Dict[str, Any]:
 
     bundle = {
         "arch": arch,
+        "ablation_mode": str(ckpt.get("ablation_mode", "") or ""),
         "ckpt": ckpt,
         "model": net,
         "tokenizer": tok,
@@ -1962,17 +2187,145 @@ def prepare_paper1_or_9_test_tensors(df_test, tokenizer, use_wsd: bool = False, 
                 v_list, asp_span_texts[a_idx], raw_texts[idx]
             )
 
+    if not use_wsd:
+        if all(c in df_test.columns for c in FEATURE_COLS_20):
+            features_raw_20 = df_test[FEATURE_COLS_20].values.astype(np.float32)
+        else:
+            features_raw_20 = np.stack([extract_20_features_for_new_review(t) for t in raw_texts], axis=0)
+    else:
+        features_raw_20 = None
+
     result = {
         "input_ids": all_input_ids,
         "attention_mask": all_attention_masks,
         "aspect_sent_labels": all_aspect_labels,
-        "rationale_masks": all_rationale_masks
+        "rationale_masks": all_rationale_masks,
+        "features_raw_20": features_raw_20,
     }
     if use_wsd:
         _CACHED_TEST_P9_TENSORS = result
     else:
         _CACHED_TEST_P1_TENSORS = result
     return result
+
+
+def _normalize_tabular_features(raw_feat: np.ndarray, f_mean: Any, f_std: Any, in_features: int) -> np.ndarray:
+    arr = np.asarray(raw_feat, dtype=np.float32)
+    is_1d = (arr.ndim == 1)
+    if is_1d:
+        arr = arr[None, :]
+    if arr.shape[1] < in_features:
+        arr = np.pad(arr, ((0, 0), (0, in_features - arr.shape[1])))
+    elif arr.shape[1] > in_features:
+        arr = arr[:, :in_features]
+
+    if f_mean is not None and f_std is not None:
+        f_mean_arr = np.asarray(f_mean, dtype=np.float32).reshape(-1)
+        f_std_arr = np.asarray(f_std, dtype=np.float32).reshape(-1)
+        c_mean = f_mean_arr[:in_features] if len(f_mean_arr) >= in_features else np.pad(f_mean_arr, (0, in_features - len(f_mean_arr)))
+        c_std = f_std_arr[:in_features] if len(f_std_arr) >= in_features else np.pad(f_std_arr, (0, in_features - len(f_std_arr)), constant_values=1.0)
+        normed = (arr - c_mean) / np.where(c_std < 1e-6, 1.0, c_std)
+    else:
+        normed = arr
+    return normed[0] if is_1d else normed
+
+
+def _fast_macro_f1_4class(y_true: np.ndarray, y_pred: np.ndarray) -> float:
+    cm = np.bincount(y_true * 4 + y_pred, minlength=16).reshape(4, 4)
+    tp = np.diag(cm).astype(np.float64)
+    fp = cm.sum(axis=0).astype(np.float64) - tp
+    fn = cm.sum(axis=1).astype(np.float64) - tp
+    present = (tp + fp + fn) > 0
+    if not np.any(present):
+        return 0.0
+    denom = 2.0 * tp[present] + fp[present] + fn[present]
+    f1s = np.where(denom > 0.0, (2.0 * tp[present]) / denom, 0.0)
+    return float(np.mean(f1s) * 100.0)
+
+
+def _summarize_bootstrap_samples(vals: np.ndarray, decimals: int = 4) -> Dict[str, float]:
+    arr = np.asarray(vals, dtype=np.float64)
+    ci_low = float(np.percentile(arr, 2.5))
+    ci_high = float(np.percentile(arr, 97.5))
+    return {
+        "mean": round(float(np.mean(arr)), decimals),
+        "std": round(float(np.std(arr, ddof=1)) if len(arr) > 1 else 0.0, decimals),
+        "ci_low": round(ci_low, decimals),
+        "ci_high": round(ci_high, decimals),
+        "half_width": round((ci_high - ci_low) / 2.0, decimals),
+    }
+
+
+def compute_paired_bootstrap_cis(
+    y_true_asp: np.ndarray,
+    y_pred_asp: np.ndarray,
+    y_pred_pol: np.ndarray,
+    rat_inter_per_rev: np.ndarray,
+    rat_pred_per_rev: np.ndarray,
+    rat_true_per_rev: np.ndarray,
+    leakage_per_rev: np.ndarray,
+    n_bootstrap: int = 1000,
+    seed: int = 42,
+) -> Dict[str, Any]:
+    """Compute paired 95% bootstrap confidence intervals over test reviews."""
+    y_true_asp = np.asarray(y_true_asp, dtype=np.int64)
+    y_pred_asp = np.asarray(y_pred_asp, dtype=np.int64)
+    y_pred_pol = np.asarray(y_pred_pol, dtype=np.int64)
+    rat_inter_arr = np.asarray(rat_inter_per_rev, dtype=np.float64)
+    rat_pred_arr = np.asarray(rat_pred_per_rev, dtype=np.float64)
+    rat_true_arr = np.asarray(rat_true_per_rev, dtype=np.float64)
+    leak_arr = np.asarray(leakage_per_rev, dtype=np.float64)
+
+    n_samples = len(y_true_asp)
+    rng = np.random.default_rng(seed)
+
+    b_acc0 = np.zeros(n_bootstrap, dtype=np.float64)
+    b_macro_f1 = np.zeros(n_bootstrap, dtype=np.float64)
+    b_mae = np.zeros(n_bootstrap, dtype=np.float64)
+    b_rat_f1 = np.zeros(n_bootstrap, dtype=np.float64)
+    b_leak = np.zeros(n_bootstrap, dtype=np.float64)
+    b_per_aspect_f1 = np.zeros((n_bootstrap, 6), dtype=np.float64)
+
+    for b_i in range(n_bootstrap):
+        idx = rng.integers(0, n_samples, size=n_samples)
+        yt_a = y_true_asp[idx]
+        yp_a = y_pred_asp[idx]
+        yp_p = y_pred_pol[idx]
+
+        active = yt_a > 0
+        if np.any(active):
+            yt_pol = yt_a[active] - 1
+            yp_pol_act = yp_p[active]
+            b_acc0[b_i] = float(np.mean(yt_pol == yp_pol_act) * 100.0)
+            abs_err = np.abs(yt_pol - yp_pol_act)
+            cls_maes = [float(abs_err[yt_pol == c].mean()) for c in (0, 1, 2) if np.any(yt_pol == c)]
+            b_mae[b_i] = float(np.mean(cls_maes)) if cls_maes else 0.0
+        else:
+            b_acc0[b_i] = 0.0
+            b_mae[b_i] = 0.0
+
+        for a_i in range(6):
+            b_per_aspect_f1[b_i, a_i] = _fast_macro_f1_4class(yt_a[:, a_i], yp_a[:, a_i])
+        b_macro_f1[b_i] = float(np.mean(b_per_aspect_f1[b_i]))
+
+        denom_rat = max(float(rat_pred_arr[idx].sum() + rat_true_arr[idx].sum()), 1.0)
+        b_rat_f1[b_i] = (2.0 * float(rat_inter_arr[idx].sum()) / denom_rat) * 100.0
+        b_leak[b_i] = float(leak_arr[idx].mean() * 100.0)
+
+    return {
+        "n_bootstrap": int(n_bootstrap),
+        "seed": int(seed),
+        "n_samples": int(n_samples),
+        "acc_at_0": _summarize_bootstrap_samples(b_acc0, decimals=4),
+        "aspect_macro_f1": _summarize_bootstrap_samples(b_macro_f1, decimals=4),
+        "macro_mae": _summarize_bootstrap_samples(b_mae, decimals=4),
+        "rationale_f1": _summarize_bootstrap_samples(b_rat_f1, decimals=4),
+        "leakage_rate": _summarize_bootstrap_samples(b_leak, decimals=4),
+        "per_aspect_f1": {
+            asp: _summarize_bootstrap_samples(b_per_aspect_f1[:, a_i], decimals=4)
+            for a_i, asp in enumerate(CANONICAL_ASPECTS)
+        },
+    }
 
 
 def run_test_split_benchmark(
@@ -1995,6 +2348,7 @@ def run_test_split_benchmark(
     with MODEL_EXEC_LOCK:
         bundle = load_model_bundle(model_path)
         arch = bundle["arch"]
+        ablation_mode = bundle.get("ablation_mode", "")
         ckpt = bundle["ckpt"]
         net = bundle["model"]
         tok = bundle["tokenizer"]
@@ -2022,31 +2376,17 @@ def run_test_split_benchmark(
                 raw_feat = raw_20
             else:
                 raw_feat = raw_20[:, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 17, 18, 19]]
-                if raw_feat.shape[1] < in_features:
-                    raw_feat = np.pad(raw_feat, ((0, 0), (0, in_features - raw_feat.shape[1])))
-                elif raw_feat.shape[1] > in_features:
-                    raw_feat = raw_feat[:, :in_features]
 
-            if f_mean is not None and f_std is not None:
-                f_mean_arr = np.asarray(f_mean, dtype=np.float32)
-                f_std_arr = np.asarray(f_std, dtype=np.float32)
-                c_mean = f_mean_arr[:in_features] if len(f_mean_arr) >= in_features else np.pad(f_mean_arr, (0, in_features - len(f_mean_arr)))
-                c_std = f_std_arr[:in_features] if len(f_std_arr) >= in_features else np.pad(f_std_arr, (0, in_features - len(f_std_arr)), constant_values=1.0)
-                norm_feat = (raw_feat - c_mean) / np.where(c_std < 1e-6, 1.0, c_std)
-            else:
-                norm_feat = raw_feat
-
+            norm_feat = _normalize_tabular_features(raw_feat, f_mean, f_std, in_features)
             dense_all = torch.tensor(norm_feat, dtype=torch.float32)
             total_batches = max(1, math.ceil(n_samples / batch_size))
 
-            total_loss = 0.0
-            all_pol_preds, all_pol_trues = [], []
-            all_asp_preds, all_asp_trues = [], []
+            ce_loss_sum = 0.0
+            total_aspect_slots = 0
+            all_asp_preds, all_asp_trues, all_pol_preds = [], [], []
             mp_preds_list, mp_trues_list = [], []
             tok_pol_correct, tok_pol_total = 0, 0
-            rat_inter, rat_pred_sum, rat_true_sum = 0.0, 0.0, 0.0
-            overlap_rates = []
-            pos_w = torch.tensor([2.5], device=DEVICE)
+            rat_inter_list, rat_pred_list, rat_true_list, leakage_list = [], [], [], []
             has_mp = bool(getattr(net, "has_trained_multi_pol", False))
             has_tp = bool(getattr(net, "has_trained_token_polarity", False))
 
@@ -2063,34 +2403,19 @@ def run_test_split_benchmark(
                     dense_features = dense_all[s_i:e_i].to(DEVICE)
                     asp_y = t_data["aspect_sent_labels"][s_i:e_i].to(DEVICE)
                     true_mask = t_data["rationale_masks"][s_i:e_i, :, :batch_max_len].to(DEVICE)
-                    sent_ids = t_data["sentiment_ids"][s_i:e_i]
 
                     with _get_eval_amp_context():
                         outputs = net(input_ids=input_ids, attention_mask=attention_mask, dense_features=dense_features)
 
-                    ce_loss = F.cross_entropy(outputs["aspect_logits"].float().view(-1, 4), asp_y.view(-1)).item()
-                    valid_mask = attention_mask.unsqueeze(1).expand_as(true_mask).float()
-                    bce_raw = F.binary_cross_entropy_with_logits(
-                        outputs["rationale_logits"].float(), true_mask, pos_weight=pos_w, reduction="none"
-                    )
-                    loss_rat = ((bce_raw * valid_mask).sum() / valid_mask.sum().clamp(min=1.0)).item()
-                    total_loss += (ce_loss + 0.15 * loss_rat)
-
-                    if net.corn_out_dim == 2:
-                        rev_pol_preds = decode_corn_predictions(outputs["corn_logits"].float()).cpu().numpy()
-                        rev_pol_trues = sent_ids.numpy()
-                        all_pol_preds.append(rev_pol_preds)
-                        all_pol_trues.append(rev_pol_trues)
+                    aspect_logits_f32 = outputs["aspect_logits"].float()
+                    ce_loss_sum += F.cross_entropy(aspect_logits_f32.view(-1, 4), asp_y.view(-1), reduction="sum").item()
+                    total_aspect_slots += asp_y.numel()
 
                     asp_true_np = asp_y.cpu().numpy()
-                    asp_pol_pred_np = outputs["aspect_logits"][:, :, 1:4].argmax(dim=-1).cpu().numpy()
-                    active_mask = asp_true_np > 0
-                    if np.any(active_mask):
-                        all_pol_trues.append(asp_true_np[active_mask] - 1)
-                        all_pol_preds.append(asp_pol_pred_np[active_mask])
-
-                    asp_preds = outputs["aspect_logits"].argmax(dim=-1)
+                    asp_pol_pred_np = aspect_logits_f32[:, :, 1:4].argmax(dim=-1).cpu().numpy()
+                    asp_preds = aspect_logits_f32.argmax(dim=-1)
                     all_asp_preds.append(asp_preds.cpu().numpy())
+                    all_pol_preds.append(asp_pol_pred_np)
                     all_asp_trues.append(asp_true_np)
 
                     active_asp_gate = (asp_preds > 0).unsqueeze(-1).float()
@@ -2098,14 +2423,14 @@ def run_test_split_benchmark(
                     max_prob_per_tok = gated_probs.max(dim=1, keepdim=True).values
                     pred_mask = ((gated_probs >= 0.5) & (gated_probs >= max_prob_per_tok * 0.92)).float()
 
-                    rat_inter += (pred_mask * true_mask).sum().item()
-                    rat_pred_sum += pred_mask.sum().item()
-                    rat_true_sum += true_mask.sum().item()
+                    rat_inter_list.append((pred_mask * true_mask).sum(dim=(1, 2)).cpu().numpy())
+                    rat_pred_list.append(pred_mask.sum(dim=(1, 2)).cpu().numpy())
+                    rat_true_list.append(true_mask.sum(dim=(1, 2)).cpu().numpy())
 
                     active_asp_per_tok = pred_mask.sum(dim=1)
-                    leaked_toks = (active_asp_per_tok > 1.0).float().sum().item()
-                    active_toks = (active_asp_per_tok >= 1.0).float().sum().item()
-                    overlap_rates.append(leaked_toks / max(active_toks, 1.0))
+                    leaked_b = (active_asp_per_tok > 1.0).float().sum(dim=1)
+                    active_b = (active_asp_per_tok >= 1.0).float().sum(dim=1).clamp(min=1.0)
+                    leakage_list.append((leaked_b / active_b).cpu().numpy())
 
                     if has_mp and "aspect_multi_pol_logits" in outputs and "aspect_dual_pol_targets" in t_data:
                         mp_pred = (torch.sigmoid(outputs["aspect_multi_pol_logits"].float()) >= 0.5).cpu().numpy().reshape(-1, 3)
@@ -2128,9 +2453,18 @@ def run_test_split_benchmark(
                         pct = 10.0 + 88.0 * ((b_idx + 1) / total_batches)
                         progress_cb(pct, f"Đang chạy tập test {display_id}: {e_i}/{n_samples} mẫu ({b_idx + 1}/{total_batches} batch)...")
 
-            if all_pol_trues and all_pol_preds:
-                y_true_pol = np.concatenate(all_pol_trues)
-                y_pred_pol = np.concatenate(all_pol_preds)
+            Y_asp_true = np.vstack(all_asp_trues)
+            Y_asp_pred = np.vstack(all_asp_preds)
+            Y_pol_pred_all = np.vstack(all_pol_preds)
+            rat_inter_per_rev = np.concatenate(rat_inter_list)
+            rat_pred_per_rev = np.concatenate(rat_pred_list)
+            rat_true_per_rev = np.concatenate(rat_true_list)
+            leakage_per_rev = np.concatenate(leakage_list)
+
+            active_mask = Y_asp_true > 0
+            if np.any(active_mask):
+                y_true_pol = Y_asp_true[active_mask] - 1
+                y_pred_pol = Y_pol_pred_all[active_mask]
                 acc_at_0 = float(accuracy_score(y_true_pol, y_pred_pol) * 100.0)
                 per_cls_mae = [
                     np.abs(y_true_pol[y_true_pol == c] - y_pred_pol[y_true_pol == c]).mean()
@@ -2141,15 +2475,18 @@ def run_test_split_benchmark(
                 acc_at_0 = 0.0
                 macro_mae = 0.0
 
-            Y_asp_true = np.vstack(all_asp_trues)
-            Y_asp_pred = np.vstack(all_asp_preds)
             aspect_f1s = [
                 f1_score(Y_asp_true[:, a], Y_asp_pred[:, a], average="macro", zero_division=0) * 100.0
                 for a in range(6)
             ]
             macro_aspect_f1 = float(np.mean(aspect_f1s))
-            rationale_f1 = (2.0 * rat_inter / max(rat_pred_sum + rat_true_sum, 1.0)) * 100.0
-            leakage_rate = float(np.mean(overlap_rates)) * 100.0 if overlap_rates else 0.0
+            rationale_f1 = (2.0 * float(rat_inter_per_rev.sum()) / max(float(rat_pred_per_rev.sum() + rat_true_per_rev.sum()), 1.0)) * 100.0
+            leakage_rate = float(np.mean(leakage_per_rev)) * 100.0 if len(leakage_per_rev) > 0 else 0.0
+            bootstrap_ci_95 = compute_paired_bootstrap_cis(
+                Y_asp_true, Y_asp_pred, Y_pol_pred_all,
+                rat_inter_per_rev, rat_pred_per_rev, rat_true_per_rev, leakage_per_rev,
+                n_bootstrap=1000, seed=42,
+            )
             multi_pol_f1 = None
             if has_mp and mp_preds_list:
                 mp_p = np.vstack(mp_preds_list)
@@ -2164,13 +2501,17 @@ def run_test_split_benchmark(
 
             res = {
                 "model": display_id,
+                "architecture": arch,
+                "ablation_mode": ablation_mode or "full",
                 "epoch": epoch_val,
-                "val_loss": round(total_loss / total_batches, 4),
+                "val_loss": round(ce_loss_sum / max(total_aspect_slots, 1), 4),
                 "acc_at_0": round(acc_at_0, 2),
                 "aspect_macro_f1": round(macro_aspect_f1, 2),
                 "macro_mae": round(macro_mae, 4),
                 "rationale_f1": round(rationale_f1, 2),
-                "leakage_rate": round(leakage_rate, 2)
+                "leakage_rate": round(leakage_rate, 2),
+                "per_aspect_f1": dict(zip(CANONICAL_ASPECTS, [round(x, 2) for x in aspect_f1s])),
+                "bootstrap_ci_95": bootstrap_ci_95,
             }
             if multi_pol_f1 is not None:
                 res["multi_pol_f1"] = multi_pol_f1
@@ -2178,17 +2519,24 @@ def run_test_split_benchmark(
                 res["tok_pol_acc"] = tok_pol_acc
             return res
 
-        elif arch in ("paper1_bert", "paper9_wsd_bilstm_gcn"):
+        elif arch in ("paper1_bert", "paper1_bert_feat20", "paper9_wsd_bilstm_gcn"):
             use_wsd = (arch == "paper9_wsd_bilstm_gcn")
+            use_feat20 = (arch == "paper1_bert_feat20")
             if progress_cb:
                 progress_cb(8.0, f"Đang tiền xử lý tập test ({n_samples} mẫu) cho {display_id}...")
             t_data = prepare_paper1_or_9_test_tensors(df_test, tok, use_wsd=use_wsd, max_len=max_seq_len)
             total_batches = max(1, math.ceil(n_samples / batch_size))
 
-            total_loss = 0.0
+            dense_all = None
+            if use_feat20:
+                in_features = net.feature_proj[0].in_features
+                norm_feat = _normalize_tabular_features(t_data["features_raw_20"], f_mean, f_std, in_features)
+                dense_all = torch.tensor(norm_feat, dtype=torch.float32)
+
+            ce_loss_sum = 0.0
+            total_aspect_slots = 0
             asp_preds, asp_trues, asp_pol_preds = [], [], []
-            rat_inter, rat_pred_sum, rat_true_sum = 0.0, 0.0, 0.0
-            overlap_rates = []
+            rat_inter_list, rat_pred_list, rat_true_list, leakage_list = [], [], [], []
 
             with torch.inference_mode():
                 for b_idx in range(total_batches):
@@ -2200,26 +2548,28 @@ def run_test_split_benchmark(
                     rat_mask = t_data["rationale_masks"][s_i:e_i].to(DEVICE)
 
                     with _get_eval_amp_context():
-                        outputs = net(input_ids=input_ids, attention_mask=attention_mask)
-                    loss = (
-                        F.cross_entropy(outputs["aspect_logits"].float().view(-1, 4), asp_y.view(-1))
-                        + 0.25 * F.binary_cross_entropy(outputs["rationale_probs"].float().clamp(1e-6, 1.0 - 1e-6), rat_mask)
-                    )
-                    total_loss += loss.item()
+                        if use_feat20:
+                            dense_features = dense_all[s_i:e_i].to(DEVICE)
+                            outputs = net(input_ids=input_ids, attention_mask=attention_mask, dense_features=dense_features)
+                        else:
+                            outputs = net(input_ids=input_ids, attention_mask=attention_mask)
+                    aspect_logits_f32 = outputs["aspect_logits"].float()
+                    ce_loss_sum += F.cross_entropy(aspect_logits_f32.view(-1, 4), asp_y.view(-1), reduction="sum").item()
+                    total_aspect_slots += asp_y.numel()
 
-                    asp_preds.append(outputs["aspect_logits"].argmax(dim=-1).cpu().numpy())
-                    asp_pol_preds.append(outputs["aspect_logits"][:, :, 1:4].argmax(dim=-1).cpu().numpy())
+                    asp_preds.append(aspect_logits_f32.argmax(dim=-1).cpu().numpy())
+                    asp_pol_preds.append(aspect_logits_f32[:, :, 1:4].argmax(dim=-1).cpu().numpy())
                     asp_trues.append(asp_y.cpu().numpy())
 
                     pred_mask = (outputs["rationale_probs"].float() >= 0.5).float()
-                    rat_inter += (pred_mask * rat_mask).sum().item()
-                    rat_pred_sum += pred_mask.sum().item()
-                    rat_true_sum += rat_mask.sum().item()
+                    rat_inter_list.append((pred_mask * rat_mask).sum(dim=(1, 2)).cpu().numpy())
+                    rat_pred_list.append(pred_mask.sum(dim=(1, 2)).cpu().numpy())
+                    rat_true_list.append(rat_mask.sum(dim=(1, 2)).cpu().numpy())
 
                     active_per_tok = pred_mask.sum(dim=1)
-                    leaked = (active_per_tok > 1.0).float().sum().item()
-                    active = (active_per_tok >= 1.0).float().sum().item()
-                    overlap_rates.append(leaked / max(active, 1.0))
+                    leaked_b = (active_per_tok > 1.0).float().sum(dim=1)
+                    active_b = (active_per_tok >= 1.0).float().sum(dim=1).clamp(min=1.0)
+                    leakage_list.append((leaked_b / active_b).cpu().numpy())
 
                     if is_mps and (b_idx + 1) % 25 == 0 and hasattr(torch, "mps") and hasattr(torch.mps, "empty_cache"):
                         torch.mps.empty_cache()
@@ -2231,6 +2581,10 @@ def run_test_split_benchmark(
             Y_true_a = np.vstack(asp_trues)
             Y_pred_a = np.vstack(asp_preds)
             Y_pred_pol_all = np.vstack(asp_pol_preds)
+            rat_inter_per_rev = np.concatenate(rat_inter_list)
+            rat_pred_per_rev = np.concatenate(rat_pred_list)
+            rat_true_per_rev = np.concatenate(rat_true_list)
+            leakage_per_rev = np.concatenate(leakage_list)
 
             active_mask = Y_true_a > 0
             if np.any(active_mask):
@@ -2248,19 +2602,27 @@ def run_test_split_benchmark(
 
             asp_f1s = [f1_score(Y_true_a[:, a], Y_pred_a[:, a], average="macro", zero_division=0) * 100.0 for a in range(6)]
             macro_asp_f1 = float(np.mean(asp_f1s))
-            rationale_f1 = (2.0 * rat_inter / max(rat_pred_sum + rat_true_sum, 1.0)) * 100.0
-            leakage_val = float(np.mean(overlap_rates)) * 100.0 if overlap_rates else 0.0
+            rationale_f1 = (2.0 * float(rat_inter_per_rev.sum()) / max(float(rat_pred_per_rev.sum() + rat_true_per_rev.sum()), 1.0)) * 100.0
+            leakage_val = float(np.mean(leakage_per_rev)) * 100.0 if len(leakage_per_rev) > 0 else 0.0
+            bootstrap_ci_95 = compute_paired_bootstrap_cis(
+                Y_true_a, Y_pred_a, Y_pred_pol_all,
+                rat_inter_per_rev, rat_pred_per_rev, rat_true_per_rev, leakage_per_rev,
+                n_bootstrap=1000, seed=42,
+            )
             _release_device_memory()
 
             return {
                 "model": display_id,
+                "architecture": arch,
                 "epoch": epoch_val,
-                "val_loss": round(total_loss / total_batches, 4),
+                "val_loss": round(ce_loss_sum / max(total_aspect_slots, 1), 4),
                 "acc_at_0": round(acc_at_0, 2),
                 "aspect_macro_f1": round(macro_asp_f1, 2),
                 "macro_mae": round(macro_mae, 4),
                 "rationale_f1": round(rationale_f1, 2),
-                "leakage_rate": round(leakage_val, 2)
+                "leakage_rate": round(leakage_val, 2),
+                "per_aspect_f1": dict(zip(CANONICAL_ASPECTS, [round(x, 2) for x in asp_f1s])),
+                "bootstrap_ci_95": bootstrap_ci_95,
             }
 
         else:
@@ -2281,8 +2643,10 @@ def run_test_split_benchmark(
 
             Y_pred_asp_list, Y_pred_pol_list, blended_logits_list = [], [], []
             Y_true_asp = np.zeros((n_samples, 6), dtype=int)
-            rat_inter, rat_pred_sum, rat_true_sum = 0.0, 0.0, 0.0
-            overlap_rates = []
+            rat_inter_per_rev = np.zeros(n_samples, dtype=np.float64)
+            rat_pred_per_rev = np.zeros(n_samples, dtype=np.float64)
+            rat_true_per_rev = np.zeros(n_samples, dtype=np.float64)
+            leakage_per_rev = np.zeros(n_samples, dtype=np.float64)
 
             p4_batch = 64
             total_batches = max(1, math.ceil(n_samples / p4_batch))
@@ -2343,19 +2707,23 @@ def run_test_split_benchmark(
                                     clusters[asp].append((sc, s))
 
                         tok_aspect_count = Counter()
+                        rev_inter, rev_pred, rev_true = 0.0, 0.0, 0.0
                         for a_i, asp in enumerate(CANONICAL_ASPECTS):
                             sents = [s for _, s in sorted(clusters[asp], key=lambda x: x[0], reverse=True)]
                             ptoks = set(paper4_preprocess_tokens(" ".join(sents[:1]))) if sents else set()
                             for t in ptoks:
                                 tok_aspect_count[t] += 1
                             t_set = true_toks_per_asp[a_i]
-                            rat_inter += len(ptoks & t_set)
-                            rat_pred_sum += len(ptoks)
-                            rat_true_sum += len(t_set)
+                            rev_inter += len(ptoks & t_set)
+                            rev_pred += len(ptoks)
+                            rev_true += len(t_set)
 
+                        rat_inter_per_rev[global_i] = rev_inter
+                        rat_pred_per_rev[global_i] = rev_pred
+                        rat_true_per_rev[global_i] = rev_true
                         if tok_aspect_count:
                             leaked = sum(1 for c in tok_aspect_count.values() if c > 1)
-                            overlap_rates.append(leaked / len(tok_aspect_count))
+                            leakage_per_rev[global_i] = leaked / len(tok_aspect_count)
 
                     bx_seq = torch.tensor(seq_batch, dtype=torch.long, device=DEVICE)
                     cnn_asp_np = net.forward_cnn(bx_seq).cpu().numpy()
@@ -2394,20 +2762,53 @@ def run_test_split_benchmark(
                 macro_mae = 0.0
 
             asp_f1s = [f1_score(Y_true_asp[:, a], Y_pred_asp[:, a], average="macro", zero_division=0) * 100.0 for a in range(6)]
-            rationale_f1 = (2.0 * rat_inter / max(rat_pred_sum + rat_true_sum, 1.0)) * 100.0
-            leakage_rate = float(np.mean(overlap_rates)) * 100.0 if overlap_rates else 0.0
+            rationale_f1 = (2.0 * float(rat_inter_per_rev.sum()) / max(float(rat_pred_per_rev.sum() + rat_true_per_rev.sum()), 1.0)) * 100.0
+            leakage_rate = float(np.mean(leakage_per_rev)) * 100.0 if len(leakage_per_rev) > 0 else 0.0
+            bootstrap_ci_95 = compute_paired_bootstrap_cis(
+                Y_true_asp, Y_pred_asp, Y_pred_pol_all,
+                rat_inter_per_rev, rat_pred_per_rev, rat_true_per_rev, leakage_per_rev,
+                n_bootstrap=1000, seed=42,
+            )
             _release_device_memory()
 
             return {
                 "model": display_id,
+                "architecture": arch,
                 "epoch": epoch_val,
                 "val_loss": round(val_loss, 4),
                 "acc_at_0": round(acc0, 2),
                 "aspect_macro_f1": round(float(np.mean(asp_f1s)), 2),
                 "macro_mae": round(macro_mae, 4),
                 "rationale_f1": round(rationale_f1, 2),
-                "leakage_rate": round(leakage_rate, 2)
+                "leakage_rate": round(leakage_rate, 2),
+                "per_aspect_f1": dict(zip(CANONICAL_ASPECTS, [round(x, 2) for x in asp_f1s])),
+                "bootstrap_ci_95": bootstrap_ci_95,
             }
+
+
+def get_default_crc_json_path() -> Path:
+    return get_repo_root() / "benchmark" / "benchmark_crc_results.json"
+
+
+def save_benchmark_results_json(out_path: Optional[Path] = None, rows: Optional[List[Dict[str, Any]]] = None) -> Path:
+    target = Path(out_path) if out_path is not None else get_default_crc_json_path()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if rows is None:
+        with BENCHMARK_LOCK:
+            rows = list(BENCHMARK_HISTORY.values())
+    models_map = {str(r["model"]): r for r in rows}
+    payload = {
+        "metadata": {
+            "n_bootstrap": 1000,
+            "bootstrap_seed": 42,
+            "device": str(DEVICE),
+            "canonical_aspects": list(CANONICAL_ASPECTS),
+        },
+        "models": models_map,
+        "rows": rows,
+    }
+    target.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+    return target
 
 
 def _benchmark_worker(model_key: str, model_path: Path, display_id: str):
@@ -2426,10 +2827,15 @@ def _benchmark_worker(model_key: str, model_path: Path, display_id: str):
         history_key = model_path.resolve().as_posix()
         with BENCHMARK_LOCK:
             BENCHMARK_HISTORY[history_key] = res
+            rows_snapshot = list(BENCHMARK_HISTORY.values())
             BENCHMARK_STATE["progress"] = 100.0
             BENCHMARK_STATE["message"] = f"Đã hoàn tất đánh giá tập test cho {res['model']}."
             BENCHMARK_STATE["result"] = res
             BENCHMARK_STATE["is_running"] = False
+        try:
+            save_benchmark_results_json(get_default_crc_json_path(), rows=rows_snapshot)
+        except Exception:
+            pass
     except Exception as e:
         with BENCHMARK_LOCK:
             BENCHMARK_STATE["error"] = str(e)
@@ -2619,24 +3025,14 @@ def evaluate_new_review(review_text: str, model_key: str) -> Dict[str, Any]:
                     input_ids = enc["input_ids"].to(DEVICE)
                     attention_mask = enc["attention_mask"].to(DEVICE)
 
-                    if arch == "cram_absa":
+                    if arch in ("cram_absa", "paper1_bert_feat20"):
                         in_features = net.feature_proj[0].in_features
                         if in_features == 20:
                             raw_feat = extract_20_features_for_new_review(raw_text)
                         else:
                             raw_feat = extract_18_features_for_new_review(raw_text)
-                            if len(raw_feat) < in_features:
-                                raw_feat = np.pad(raw_feat, (0, in_features - len(raw_feat)))
-                            elif len(raw_feat) > in_features:
-                                raw_feat = raw_feat[:in_features]
 
-                        if f_mean is not None and f_std is not None:
-                            c_mean = f_mean[:in_features] if len(f_mean) >= in_features else np.pad(f_mean, (0, in_features - len(f_mean)))
-                            c_std = f_std[:in_features] if len(f_std) >= in_features else np.pad(f_std, (0, in_features - len(f_std)), constant_values=1.0)
-                            norm_feat = (raw_feat - c_mean) / np.where(c_std < 1e-6, 1.0, c_std)
-                        else:
-                            norm_feat = raw_feat
-
+                        norm_feat = _normalize_tabular_features(raw_feat, f_mean, f_std, in_features)
                         dense_tensor = torch.tensor(norm_feat, dtype=torch.float32, device=DEVICE).unsqueeze(0)
                         with _get_eval_amp_context():
                             outputs = net(input_ids=input_ids, attention_mask=attention_mask, dense_features=dense_tensor)
@@ -2691,19 +3087,32 @@ def evaluate_new_review(review_text: str, model_key: str) -> Dict[str, Any]:
         }
 
 
-def generate_csv_bytes() -> bytes:
-    with BENCHMARK_LOCK:
-        rows = list(BENCHMARK_HISTORY.values())
+def generate_csv_bytes(rows: Optional[List[Dict[str, Any]]] = None) -> bytes:
+    if rows is None:
+        with BENCHMARK_LOCK:
+            rows = list(BENCHMARK_HISTORY.values())
     buf = io.StringIO()
     writer = csv.writer(buf)
     writer.writerow([
-        "Model", "Epoch", "Test Loss", "Acc@0 (%)",
-        "6-Aspect Macro-F1 (%)", "Macro-MAE", "Rationale F1 (%)", "Leakage (%)"
+        "Model", "Epoch", "Test Aspect CE", "Acc@0 (%)",
+        "6-Aspect Macro-F1 (%)", "Macro-MAE", "Rationale F1 (%)", "Leakage (%)",
+        "Acc@0 CI95", "6-Aspect Macro-F1 CI95", "Macro-MAE CI95", "Rationale F1 CI95", "Leakage CI95"
     ])
+    def _fmt_ci(ci_dict: Optional[Dict[str, Any]], key: str, digits: int = 2) -> str:
+        if not isinstance(ci_dict, dict) or key not in ci_dict:
+            return ""
+        item = ci_dict[key]
+        return f"[{item['ci_low']:.{digits}f}, {item['ci_high']:.{digits}f}]"
     for r in rows:
+        ci = r.get("bootstrap_ci_95")
         writer.writerow([
             r["model"], r["epoch"], r["val_loss"], r["acc_at_0"],
-            r["aspect_macro_f1"], r["macro_mae"], r["rationale_f1"], r["leakage_rate"]
+            r["aspect_macro_f1"], r["macro_mae"], r["rationale_f1"], r["leakage_rate"],
+            _fmt_ci(ci, "acc_at_0", 2),
+            _fmt_ci(ci, "aspect_macro_f1", 2),
+            _fmt_ci(ci, "macro_mae", 4),
+            _fmt_ci(ci, "rationale_f1", 2),
+            _fmt_ci(ci, "leakage_rate", 2),
         ])
     return buf.getvalue().encode("utf-8-sig")
 
@@ -4364,16 +4773,68 @@ def find_free_port(preferred: int = 8765) -> int:
         return s.getsockname()[1]
 
 
+def _resolve_cli_path(path_str: str, default_rel: str) -> Path:
+    raw = str(path_str or default_rel).strip()
+    p = Path(raw).expanduser()
+    if not p.is_absolute():
+        p = (get_repo_root() / p).resolve()
+    return p
+
+
+def run_cli_all(model_dir: Path, out_json: Path, out_csv: Path) -> List[Dict[str, Any]]:
+    pt_files = sorted(p for p in model_dir.rglob("*.pt") if p.is_file())
+    if not pt_files:
+        raise FileNotFoundError(f"No .pt checkpoint files found recursively under: {model_dir}")
+
+    print(f"Found {len(pt_files)} .pt checkpoints in {model_dir} (Device: {DEVICE})")
+    rows: List[Dict[str, Any]] = []
+    for idx, mp in enumerate(pt_files, start=1):
+        display_id = compute_model_display_id(mp, model_dir)
+        print(f"[{idx}/{len(pt_files)}] Benchmarking {display_id} ({mp}) ...", flush=True)
+        res = run_test_split_benchmark(
+            str(mp),
+            fixed_model_path=mp,
+            fixed_display_id=display_id,
+        )
+        with BENCHMARK_LOCK:
+            BENCHMARK_HISTORY[mp.resolve().as_posix()] = res
+        rows.append(res)
+        print(
+            f"  -> Epoch={res['epoch']} | CE={res['val_loss']:.4f} | "
+            f"Acc@0={res['acc_at_0']:.2f}% | Macro-F1={res['aspect_macro_f1']:.2f}% | "
+            f"MAE={res['macro_mae']:.4f} | Rat-F1={res['rationale_f1']:.2f}% | Leak={res['leakage_rate']:.2f}%",
+            flush=True,
+        )
+
+    save_benchmark_results_json(out_json, rows=rows)
+    out_csv.parent.mkdir(parents=True, exist_ok=True)
+    out_csv.write_bytes(generate_csv_bytes(rows=rows))
+    print(f"Saved JSON: {out_json}")
+    print(f"Saved CSV:  {out_csv}")
+    return rows
+
+
 def main():
-    parser = argparse.ArgumentParser(description="CRAM-ABSA Benchmark GUI")
+    parser = argparse.ArgumentParser(description="CRAM-ABSA Benchmark GUI & CLI")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--model-dir", type=str, default="")
     parser.add_argument("--no-browser", action="store_true")
     parser.add_argument("--self-test", action="store_true")
+    parser.add_argument("--cli-all", action="store_true", help="Recursively benchmark all .pt files in --model-dir and export JSON/CSV")
+    parser.add_argument("--out-json", type=str, default="benchmark/benchmark_crc_results.json")
+    parser.add_argument("--out-csv", type=str, default="benchmark/benchmark.csv")
     args = parser.parse_args()
 
     if args.model_dir:
-        set_model_dir(args.model_dir)
+        ok, msg, _ = set_model_dir(args.model_dir)
+        if not ok and args.cli_all:
+            raise FileNotFoundError(msg)
+
+    if args.cli_all:
+        out_json_path = _resolve_cli_path(args.out_json, "benchmark/benchmark_crc_results.json")
+        out_csv_path = _resolve_cli_path(args.out_csv, "benchmark/benchmark.csv")
+        run_cli_all(get_model_dir(), out_json_path, out_csv_path)
+        return
 
     port = find_free_port(args.port)
     server = ThreadedHTTPServer(("127.0.0.1", port), BenchmarkRequestHandler)
@@ -4381,6 +4842,19 @@ def main():
 
     print(f"CRAM-ABSA Benchmark GUI: {url}")
     if args.self_test:
+        # Verify paired bootstrap CI computation on synthetic data
+        rng_test = np.random.default_rng(42)
+        n_syn = 120
+        yt = rng_test.integers(0, 4, size=(n_syn, 6))
+        yp = rng_test.integers(0, 4, size=(n_syn, 6))
+        yp_pol = rng_test.integers(0, 3, size=(n_syn, 6))
+        ri = rng_test.uniform(0, 10, size=n_syn)
+        rp = ri + rng_test.uniform(0, 5, size=n_syn)
+        rt = ri + rng_test.uniform(0, 5, size=n_syn)
+        lk = rng_test.uniform(0, 0.3, size=n_syn)
+        ci_res = compute_paired_bootstrap_cis(yt, yp, yp_pol, ri, rp, rt, lk, n_bootstrap=100, seed=42)
+        assert "aspect_macro_f1" in ci_res and ci_res["aspect_macro_f1"]["ci_low"] <= ci_res["aspect_macro_f1"]["ci_high"]
+
         t = threading.Thread(target=server.serve_forever, daemon=True)
         t.start()
         time.sleep(0.4)
