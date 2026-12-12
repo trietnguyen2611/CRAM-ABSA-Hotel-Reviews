@@ -1,0 +1,1883 @@
+{
+  "metadata": {
+    "n_bootstrap": 1000,
+    "bootstrap_seed": 42,
+    "device": "mps",
+    "canonical_aspects": [
+      "Service",
+      "Facility",
+      "Experience",
+      "Amenity",
+      "Loyalty",
+      "Branding"
+    ]
+  },
+  "models": {
+    "modelmethod1.pt": {
+      "model": "modelmethod1.pt",
+      "architecture": "paper1_bert",
+      "epoch": 8,
+      "val_loss": 0.7361,
+      "acc_at_0": 91.99,
+      "aspect_macro_f1": 55.34,
+      "macro_mae": 0.4383,
+      "rationale_f1": 60.57,
+      "leakage_rate": 1.25,
+      "per_aspect_f1": {
+        "Service": 60.88,
+        "Facility": 68.78,
+        "Experience": 47.98,
+        "Amenity": 53.61,
+        "Loyalty": 58.73,
+        "Branding": 42.07
+      },
+      "bootstrap_ci_95": {
+        "n_bootstrap": 1000,
+        "seed": 42,
+        "n_samples": 999,
+        "acc_at_0": {
+          "mean": 92.0152,
+          "std": 0.5137,
+          "ci_low": 91.01,
+          "ci_high": 93.0328,
+          "half_width": 1.0114
+        },
+        "aspect_macro_f1": {
+          "mean": 55.2234,
+          "std": 1.3798,
+          "ci_low": 52.6108,
+          "ci_high": 58.0783,
+          "half_width": 2.7337
+        },
+        "macro_mae": {
+          "mean": 0.4391,
+          "std": 0.0257,
+          "ci_low": 0.3904,
+          "ci_high": 0.4925,
+          "half_width": 0.0511
+        },
+        "rationale_f1": {
+          "mean": 60.5891,
+          "std": 0.5798,
+          "ci_low": 59.4499,
+          "ci_high": 61.7424,
+          "half_width": 1.1463
+        },
+        "leakage_rate": {
+          "mean": 1.255,
+          "std": 0.1192,
+          "ci_low": 1.0283,
+          "ci_high": 1.4868,
+          "half_width": 0.2293
+        },
+        "per_aspect_f1": {
+          "Service": {
+            "mean": 60.7651,
+            "std": 3.0731,
+            "ci_low": 54.6428,
+            "ci_high": 66.6559,
+            "half_width": 6.0066
+          },
+          "Facility": {
+            "mean": 68.684,
+            "std": 2.3575,
+            "ci_low": 63.8563,
+            "ci_high": 73.3646,
+            "half_width": 4.7542
+          },
+          "Experience": {
+            "mean": 47.7981,
+            "std": 2.5176,
+            "ci_low": 43.0222,
+            "ci_high": 52.9973,
+            "half_width": 4.9876
+          },
+          "Amenity": {
+            "mean": 53.4855,
+            "std": 3.1697,
+            "ci_low": 47.1642,
+            "ci_high": 59.8226,
+            "half_width": 6.3292
+          },
+          "Loyalty": {
+            "mean": 58.3839,
+            "std": 2.9176,
+            "ci_low": 52.6564,
+            "ci_high": 63.3009,
+            "half_width": 5.3222
+          },
+          "Branding": {
+            "mean": 42.2238,
+            "std": 4.2427,
+            "ci_low": 34.9551,
+            "ci_high": 53.7629,
+            "half_width": 9.4039
+          }
+        }
+      }
+    },
+    "modelmethod1_feat.pt": {
+      "model": "modelmethod1_feat.pt",
+      "architecture": "paper1_bert_feat20",
+      "epoch": 7,
+      "val_loss": 0.7753,
+      "acc_at_0": 92.29,
+      "aspect_macro_f1": 54.52,
+      "macro_mae": 0.4627,
+      "rationale_f1": 59.67,
+      "leakage_rate": 2.47,
+      "per_aspect_f1": {
+        "Service": 52.99,
+        "Facility": 66.37,
+        "Experience": 46.91,
+        "Amenity": 53.58,
+        "Loyalty": 61.86,
+        "Branding": 45.39
+      },
+      "bootstrap_ci_95": {
+        "n_bootstrap": 1000,
+        "seed": 42,
+        "n_samples": 999,
+        "acc_at_0": {
+          "mean": 92.3203,
+          "std": 0.5311,
+          "ci_low": 91.2807,
+          "ci_high": 93.3413,
+          "half_width": 1.0303
+        },
+        "aspect_macro_f1": {
+          "mean": 54.5234,
+          "std": 1.4138,
+          "ci_low": 51.8766,
+          "ci_high": 57.6129,
+          "half_width": 2.8681
+        },
+        "macro_mae": {
+          "mean": 0.4622,
+          "std": 0.0254,
+          "ci_low": 0.4137,
+          "ci_high": 0.5139,
+          "half_width": 0.0501
+        },
+        "rationale_f1": {
+          "mean": 59.6848,
+          "std": 0.5722,
+          "ci_low": 58.5865,
+          "ci_high": 60.8322,
+          "half_width": 1.1229
+        },
+        "leakage_rate": {
+          "mean": 2.4638,
+          "std": 0.142,
+          "ci_low": 2.1914,
+          "ci_high": 2.7484,
+          "half_width": 0.2785
+        },
+        "per_aspect_f1": {
+          "Service": {
+            "mean": 53.0259,
+            "std": 2.526,
+            "ci_low": 48.5663,
+            "ci_high": 58.1532,
+            "half_width": 4.7935
+          },
+          "Facility": {
+            "mean": 66.3809,
+            "std": 2.492,
+            "ci_low": 61.2688,
+            "ci_high": 71.1427,
+            "half_width": 4.9369
+          },
+          "Experience": {
+            "mean": 46.7516,
+            "std": 2.438,
+            "ci_low": 42.3028,
+            "ci_high": 51.5613,
+            "half_width": 4.6292
+          },
+          "Amenity": {
+            "mean": 53.515,
+            "std": 3.1011,
+            "ci_low": 48.0616,
+            "ci_high": 59.7398,
+            "half_width": 5.8391
+          },
+          "Loyalty": {
+            "mean": 61.8563,
+            "std": 3.1671,
+            "ci_low": 56.3831,
+            "ci_high": 66.5281,
+            "half_width": 5.0725
+          },
+          "Branding": {
+            "mean": 45.6107,
+            "std": 4.6692,
+            "ci_low": 37.8188,
+            "ci_high": 58.4944,
+            "half_width": 10.3378
+          }
+        }
+      }
+    },
+    "modelmethod4.pt": {
+      "model": "modelmethod4.pt",
+      "architecture": "paper4_bm25_tfigm_svm_cnn",
+      "epoch": 8,
+      "val_loss": 0.5953,
+      "acc_at_0": 91.75,
+      "aspect_macro_f1": 44.86,
+      "macro_mae": 0.6016,
+      "rationale_f1": 32.65,
+      "leakage_rate": 54.47,
+      "per_aspect_f1": {
+        "Service": 46.39,
+        "Facility": 58.04,
+        "Experience": 46.4,
+        "Amenity": 42.85,
+        "Loyalty": 46.99,
+        "Branding": 28.52
+      },
+      "bootstrap_ci_95": {
+        "n_bootstrap": 1000,
+        "seed": 42,
+        "n_samples": 999,
+        "acc_at_0": {
+          "mean": 91.7712,
+          "std": 0.5655,
+          "ci_low": 90.6107,
+          "ci_high": 92.8803,
+          "half_width": 1.1348
+        },
+        "aspect_macro_f1": {
+          "mean": 44.8253,
+          "std": 1.1474,
+          "ci_low": 42.8205,
+          "ci_high": 47.3127,
+          "half_width": 2.2461
+        },
+        "macro_mae": {
+          "mean": 0.6024,
+          "std": 0.0289,
+          "ci_low": 0.5472,
+          "ci_high": 0.6598,
+          "half_width": 0.0563
+        },
+        "rationale_f1": {
+          "mean": 32.6591,
+          "std": 0.5125,
+          "ci_low": 31.6618,
+          "ci_high": 33.6454,
+          "half_width": 0.9918
+        },
+        "leakage_rate": {
+          "mean": 54.4582,
+          "std": 0.8993,
+          "ci_low": 52.7776,
+          "ci_high": 56.1334,
+          "half_width": 1.6779
+        },
+        "per_aspect_f1": {
+          "Service": {
+            "mean": 46.2628,
+            "std": 2.33,
+            "ci_low": 41.4842,
+            "ci_high": 50.7083,
+            "half_width": 4.6121
+          },
+          "Facility": {
+            "mean": 57.9762,
+            "std": 2.4633,
+            "ci_low": 53.3128,
+            "ci_high": 62.7799,
+            "half_width": 4.7335
+          },
+          "Experience": {
+            "mean": 46.2711,
+            "std": 2.8071,
+            "ci_low": 41.1788,
+            "ci_high": 52.1755,
+            "half_width": 5.4984
+          },
+          "Amenity": {
+            "mean": 42.6377,
+            "std": 2.3523,
+            "ci_low": 39.3709,
+            "ci_high": 47.5079,
+            "half_width": 4.0685
+          },
+          "Loyalty": {
+            "mean": 47.0465,
+            "std": 2.979,
+            "ci_low": 42.5936,
+            "ci_high": 52.8383,
+            "half_width": 5.1223
+          },
+          "Branding": {
+            "mean": 28.7574,
+            "std": 3.3127,
+            "ci_low": 24.5011,
+            "ci_high": 38.6286,
+            "half_width": 7.0638
+          }
+        }
+      }
+    },
+    "modelmethod9.pt": {
+      "model": "modelmethod9.pt",
+      "architecture": "paper9_wsd_bilstm_gcn",
+      "epoch": 8,
+      "val_loss": 0.5874,
+      "acc_at_0": 92.74,
+      "aspect_macro_f1": 59.03,
+      "macro_mae": 0.403,
+      "rationale_f1": 41.5,
+      "leakage_rate": 0.05,
+      "per_aspect_f1": {
+        "Service": 65.66,
+        "Facility": 69.54,
+        "Experience": 54.51,
+        "Amenity": 54.79,
+        "Loyalty": 65.23,
+        "Branding": 44.43
+      },
+      "bootstrap_ci_95": {
+        "n_bootstrap": 1000,
+        "seed": 42,
+        "n_samples": 999,
+        "acc_at_0": {
+          "mean": 92.7568,
+          "std": 0.4777,
+          "ci_low": 91.8433,
+          "ci_high": 93.6614,
+          "half_width": 0.909
+        },
+        "aspect_macro_f1": {
+          "mean": 58.9667,
+          "std": 1.4506,
+          "ci_low": 56.1777,
+          "ci_high": 62.0084,
+          "half_width": 2.9153
+        },
+        "macro_mae": {
+          "mean": 0.4035,
+          "std": 0.0228,
+          "ci_low": 0.3599,
+          "ci_high": 0.4502,
+          "half_width": 0.0451
+        },
+        "rationale_f1": {
+          "mean": 41.5408,
+          "std": 0.7968,
+          "ci_low": 40.0108,
+          "ci_high": 43.1021,
+          "half_width": 1.5457
+        },
+        "leakage_rate": {
+          "mean": 0.0442,
+          "std": 0.022,
+          "ci_low": 0.0063,
+          "ci_high": 0.0924,
+          "half_width": 0.0431
+        },
+        "per_aspect_f1": {
+          "Service": {
+            "mean": 65.4949,
+            "std": 3.3319,
+            "ci_low": 58.8284,
+            "ci_high": 71.8045,
+            "half_width": 6.488
+          },
+          "Facility": {
+            "mean": 69.3989,
+            "std": 2.2727,
+            "ci_low": 65.3146,
+            "ci_high": 73.7721,
+            "half_width": 4.2287
+          },
+          "Experience": {
+            "mean": 54.1936,
+            "std": 3.4104,
+            "ci_low": 47.9613,
+            "ci_high": 61.0538,
+            "half_width": 6.5462
+          },
+          "Amenity": {
+            "mean": 54.6197,
+            "std": 3.3548,
+            "ci_low": 48.4631,
+            "ci_high": 61.2555,
+            "half_width": 6.3962
+          },
+          "Loyalty": {
+            "mean": 65.2337,
+            "std": 2.9833,
+            "ci_low": 59.9953,
+            "ci_high": 68.9793,
+            "half_width": 4.492
+          },
+          "Branding": {
+            "mean": 44.8592,
+            "std": 4.6974,
+            "ci_low": 37.0213,
+            "ci_high": 58.0463,
+            "half_width": 10.5125
+          }
+        }
+      }
+    },
+    "modelv1.pt": {
+      "model": "modelv1.pt",
+      "architecture": "cram_absa",
+      "ablation_mode": "full",
+      "epoch": 5,
+      "val_loss": 0.4677,
+      "acc_at_0": 92.62,
+      "aspect_macro_f1": 61.32,
+      "macro_mae": 0.3655,
+      "rationale_f1": 74.87,
+      "leakage_rate": 0.2,
+      "per_aspect_f1": {
+        "Service": 66.1,
+        "Facility": 72.32,
+        "Experience": 51.26,
+        "Amenity": 63.38,
+        "Loyalty": 69.24,
+        "Branding": 45.64
+      },
+      "bootstrap_ci_95": {
+        "n_bootstrap": 1000,
+        "seed": 42,
+        "n_samples": 999,
+        "acc_at_0": {
+          "mean": 92.6442,
+          "std": 0.5038,
+          "ci_low": 91.6639,
+          "ci_high": 93.5943,
+          "half_width": 0.9652
+        },
+        "aspect_macro_f1": {
+          "mean": 61.3098,
+          "std": 1.2981,
+          "ci_low": 58.7434,
+          "ci_high": 64.0618,
+          "half_width": 2.6592
+        },
+        "macro_mae": {
+          "mean": 0.3648,
+          "std": 0.0248,
+          "ci_low": 0.3177,
+          "ci_high": 0.4148,
+          "half_width": 0.0485
+        },
+        "rationale_f1": {
+          "mean": 74.9023,
+          "std": 0.6105,
+          "ci_low": 73.7504,
+          "ci_high": 76.1272,
+          "half_width": 1.1884
+        },
+        "leakage_rate": {
+          "mean": 0.2027,
+          "std": 0.024,
+          "ci_low": 0.1577,
+          "ci_high": 0.2522,
+          "half_width": 0.0473
+        },
+        "per_aspect_f1": {
+          "Service": {
+            "mean": 66.0811,
+            "std": 2.8825,
+            "ci_low": 60.4068,
+            "ci_high": 71.2565,
+            "half_width": 5.4248
+          },
+          "Facility": {
+            "mean": 72.2493,
+            "std": 2.2649,
+            "ci_low": 67.9884,
+            "ci_high": 76.7451,
+            "half_width": 4.3783
+          },
+          "Experience": {
+            "mean": 51.1034,
+            "std": 2.3502,
+            "ci_low": 46.9282,
+            "ci_high": 56.033,
+            "half_width": 4.5524
+          },
+          "Amenity": {
+            "mean": 63.2622,
+            "std": 3.3751,
+            "ci_low": 56.259,
+            "ci_high": 69.5119,
+            "half_width": 6.6264
+          },
+          "Loyalty": {
+            "mean": 69.1712,
+            "std": 1.4813,
+            "ci_low": 65.9437,
+            "ci_high": 71.5983,
+            "half_width": 2.8273
+          },
+          "Branding": {
+            "mean": 45.9916,
+            "std": 4.5234,
+            "ci_low": 38.5537,
+            "ci_high": 59.2735,
+            "half_width": 10.3599
+          }
+        }
+      }
+    },
+    "modelv1_no_corn.pt": {
+      "model": "modelv1_no_corn.pt",
+      "architecture": "cram_absa",
+      "ablation_mode": "no_corn",
+      "epoch": 5,
+      "val_loss": 0.4733,
+      "acc_at_0": 92.2,
+      "aspect_macro_f1": 60.97,
+      "macro_mae": 0.3578,
+      "rationale_f1": 75.05,
+      "leakage_rate": 0.18,
+      "per_aspect_f1": {
+        "Service": 66.76,
+        "Facility": 72.77,
+        "Experience": 50.54,
+        "Amenity": 60.39,
+        "Loyalty": 68.52,
+        "Branding": 46.86
+      },
+      "bootstrap_ci_95": {
+        "n_bootstrap": 1000,
+        "seed": 42,
+        "n_samples": 999,
+        "acc_at_0": {
+          "mean": 92.224,
+          "std": 0.5083,
+          "ci_low": 91.249,
+          "ci_high": 93.2122,
+          "half_width": 0.9816
+        },
+        "aspect_macro_f1": {
+          "mean": 60.8918,
+          "std": 1.2342,
+          "ci_low": 58.5241,
+          "ci_high": 63.3083,
+          "half_width": 2.3921
+        },
+        "macro_mae": {
+          "mean": 0.3575,
+          "std": 0.0245,
+          "ci_low": 0.3115,
+          "ci_high": 0.4059,
+          "half_width": 0.0472
+        },
+        "rationale_f1": {
+          "mean": 75.074,
+          "std": 0.6061,
+          "ci_low": 73.9042,
+          "ci_high": 76.244,
+          "half_width": 1.1699
+        },
+        "leakage_rate": {
+          "mean": 0.1809,
+          "std": 0.022,
+          "ci_low": 0.1389,
+          "ci_high": 0.2252,
+          "half_width": 0.0431
+        },
+        "per_aspect_f1": {
+          "Service": {
+            "mean": 66.6882,
+            "std": 2.9169,
+            "ci_low": 60.8694,
+            "ci_high": 72.3219,
+            "half_width": 5.7262
+          },
+          "Facility": {
+            "mean": 72.7173,
+            "std": 2.1926,
+            "ci_low": 68.5799,
+            "ci_high": 76.9628,
+            "half_width": 4.1914
+          },
+          "Experience": {
+            "mean": 50.3582,
+            "std": 2.3541,
+            "ci_low": 46.168,
+            "ci_high": 55.4413,
+            "half_width": 4.6366
+          },
+          "Amenity": {
+            "mean": 60.3796,
+            "std": 3.3512,
+            "ci_low": 53.8373,
+            "ci_high": 66.9149,
+            "half_width": 6.5388
+          },
+          "Loyalty": {
+            "mean": 68.4382,
+            "std": 1.5976,
+            "ci_low": 65.1164,
+            "ci_high": 71.0663,
+            "half_width": 2.9749
+          },
+          "Branding": {
+            "mean": 46.7692,
+            "std": 3.7584,
+            "ci_low": 39.8599,
+            "ci_high": 53.7835,
+            "half_width": 6.9618
+          }
+        }
+      }
+    },
+    "modelv1_no_ebr.pt": {
+      "model": "modelv1_no_ebr.pt",
+      "architecture": "cram_absa",
+      "ablation_mode": "no_ebr",
+      "epoch": 7,
+      "val_loss": 0.5132,
+      "acc_at_0": 92.17,
+      "aspect_macro_f1": 61.19,
+      "macro_mae": 0.3869,
+      "rationale_f1": 72.9,
+      "leakage_rate": 1.19,
+      "per_aspect_f1": {
+        "Service": 69.25,
+        "Facility": 70.58,
+        "Experience": 50.9,
+        "Amenity": 58.67,
+        "Loyalty": 68.64,
+        "Branding": 49.1
+      },
+      "bootstrap_ci_95": {
+        "n_bootstrap": 1000,
+        "seed": 42,
+        "n_samples": 999,
+        "acc_at_0": {
+          "mean": 92.1851,
+          "std": 0.5231,
+          "ci_low": 91.1676,
+          "ci_high": 93.2199,
+          "half_width": 1.0262
+        },
+        "aspect_macro_f1": {
+          "mean": 61.1502,
+          "std": 1.3625,
+          "ci_low": 58.4551,
+          "ci_high": 64.1174,
+          "half_width": 2.8312
+        },
+        "macro_mae": {
+          "mean": 0.3869,
+          "std": 0.0249,
+          "ci_low": 0.3392,
+          "ci_high": 0.4376,
+          "half_width": 0.0492
+        },
+        "rationale_f1": {
+          "mean": 72.9317,
+          "std": 0.6101,
+          "ci_low": 71.7879,
+          "ci_high": 74.118,
+          "half_width": 1.1651
+        },
+        "leakage_rate": {
+          "mean": 1.1855,
+          "std": 0.0687,
+          "ci_low": 1.052,
+          "ci_high": 1.3193,
+          "half_width": 0.1337
+        },
+        "per_aspect_f1": {
+          "Service": {
+            "mean": 69.0933,
+            "std": 3.0822,
+            "ci_low": 62.4765,
+            "ci_high": 74.9045,
+            "half_width": 6.214
+          },
+          "Facility": {
+            "mean": 70.5188,
+            "std": 2.3089,
+            "ci_low": 65.9189,
+            "ci_high": 75.0793,
+            "half_width": 4.5802
+          },
+          "Experience": {
+            "mean": 50.7169,
+            "std": 2.5721,
+            "ci_low": 46.0397,
+            "ci_high": 55.8477,
+            "half_width": 4.904
+          },
+          "Amenity": {
+            "mean": 58.6707,
+            "std": 3.286,
+            "ci_low": 52.0641,
+            "ci_high": 64.7466,
+            "half_width": 6.3413
+          },
+          "Loyalty": {
+            "mean": 68.523,
+            "std": 1.5432,
+            "ci_low": 65.1075,
+            "ci_high": 71.0391,
+            "half_width": 2.9658
+          },
+          "Branding": {
+            "mean": 49.3782,
+            "std": 4.6468,
+            "ci_low": 42.3061,
+            "ci_high": 64.161,
+            "half_width": 10.9274
+          }
+        }
+      }
+    },
+    "modelv1_no_gate.pt": {
+      "model": "modelv1_no_gate.pt",
+      "architecture": "cram_absa",
+      "ablation_mode": "no_gate",
+      "epoch": 6,
+      "val_loss": 0.5028,
+      "acc_at_0": 91.75,
+      "aspect_macro_f1": 61.73,
+      "macro_mae": 0.3414,
+      "rationale_f1": 74.99,
+      "leakage_rate": 0.11,
+      "per_aspect_f1": {
+        "Service": 65.39,
+        "Facility": 71.89,
+        "Experience": 53.67,
+        "Amenity": 62.05,
+        "Loyalty": 67.61,
+        "Branding": 49.8
+      },
+      "bootstrap_ci_95": {
+        "n_bootstrap": 1000,
+        "seed": 42,
+        "n_samples": 999,
+        "acc_at_0": {
+          "mean": 91.7721,
+          "std": 0.5354,
+          "ci_low": 90.7489,
+          "ci_high": 92.7669,
+          "half_width": 1.009
+        },
+        "aspect_macro_f1": {
+          "mean": 61.7025,
+          "std": 1.2506,
+          "ci_low": 59.2527,
+          "ci_high": 64.3472,
+          "half_width": 2.5472
+        },
+        "macro_mae": {
+          "mean": 0.3416,
+          "std": 0.0242,
+          "ci_low": 0.2964,
+          "ci_high": 0.3904,
+          "half_width": 0.047
+        },
+        "rationale_f1": {
+          "mean": 75.019,
+          "std": 0.6084,
+          "ci_low": 73.9122,
+          "ci_high": 76.1548,
+          "half_width": 1.1213
+        },
+        "leakage_rate": {
+          "mean": 0.1122,
+          "std": 0.0144,
+          "ci_low": 0.0852,
+          "ci_high": 0.1413,
+          "half_width": 0.028
+        },
+        "per_aspect_f1": {
+          "Service": {
+            "mean": 65.3562,
+            "std": 2.8281,
+            "ci_low": 59.9492,
+            "ci_high": 70.9567,
+            "half_width": 5.5037
+          },
+          "Facility": {
+            "mean": 71.7423,
+            "std": 2.2245,
+            "ci_low": 67.3807,
+            "ci_high": 75.9555,
+            "half_width": 4.2874
+          },
+          "Experience": {
+            "mean": 53.4526,
+            "std": 2.5426,
+            "ci_low": 48.3993,
+            "ci_high": 58.3679,
+            "half_width": 4.9843
+          },
+          "Amenity": {
+            "mean": 61.9653,
+            "std": 3.2343,
+            "ci_low": 55.3749,
+            "ci_high": 67.9065,
+            "half_width": 6.2658
+          },
+          "Loyalty": {
+            "mean": 67.4888,
+            "std": 1.728,
+            "ci_low": 63.5031,
+            "ci_high": 70.3838,
+            "half_width": 3.4403
+          },
+          "Branding": {
+            "mean": 50.2096,
+            "std": 4.5552,
+            "ci_low": 43.2769,
+            "ci_high": 65.5637,
+            "half_width": 11.1434
+          }
+        }
+      }
+    },
+    "modelv1_no_overlap.pt": {
+      "model": "modelv1_no_overlap.pt",
+      "architecture": "cram_absa",
+      "ablation_mode": "no_overlap",
+      "epoch": 5,
+      "val_loss": 0.4771,
+      "acc_at_0": 92.5,
+      "aspect_macro_f1": 61.41,
+      "macro_mae": 0.3486,
+      "rationale_f1": 74.56,
+      "leakage_rate": 1.01,
+      "per_aspect_f1": {
+        "Service": 66.19,
+        "Facility": 72.54,
+        "Experience": 50.68,
+        "Amenity": 60.98,
+        "Loyalty": 68.41,
+        "Branding": 49.68
+      },
+      "bootstrap_ci_95": {
+        "n_bootstrap": 1000,
+        "seed": 42,
+        "n_samples": 999,
+        "acc_at_0": {
+          "mean": 92.5126,
+          "std": 0.5115,
+          "ci_low": 91.5358,
+          "ci_high": 93.4921,
+          "half_width": 0.9781
+        },
+        "aspect_macro_f1": {
+          "mean": 61.3231,
+          "std": 1.1918,
+          "ci_low": 59.0382,
+          "ci_high": 63.6536,
+          "half_width": 2.3077
+        },
+        "macro_mae": {
+          "mean": 0.3484,
+          "std": 0.025,
+          "ci_low": 0.3006,
+          "ci_high": 0.3974,
+          "half_width": 0.0484
+        },
+        "rationale_f1": {
+          "mean": 74.5837,
+          "std": 0.6213,
+          "ci_low": 73.3885,
+          "ci_high": 75.8036,
+          "half_width": 1.2075
+        },
+        "leakage_rate": {
+          "mean": 1.0118,
+          "std": 0.0671,
+          "ci_low": 0.881,
+          "ci_high": 1.1482,
+          "half_width": 0.1336
+        },
+        "per_aspect_f1": {
+          "Service": {
+            "mean": 66.0828,
+            "std": 2.8746,
+            "ci_low": 60.2009,
+            "ci_high": 71.4277,
+            "half_width": 5.6134
+          },
+          "Facility": {
+            "mean": 72.4966,
+            "std": 2.1901,
+            "ci_low": 68.2991,
+            "ci_high": 76.8544,
+            "half_width": 4.2777
+          },
+          "Experience": {
+            "mean": 50.5581,
+            "std": 2.247,
+            "ci_low": 46.3973,
+            "ci_high": 55.0323,
+            "half_width": 4.3175
+          },
+          "Amenity": {
+            "mean": 60.9412,
+            "std": 3.3752,
+            "ci_low": 54.4126,
+            "ci_high": 67.3885,
+            "half_width": 6.4879
+          },
+          "Loyalty": {
+            "mean": 68.3323,
+            "std": 1.6037,
+            "ci_low": 64.9286,
+            "ci_high": 71.0651,
+            "half_width": 3.0682
+          },
+          "Branding": {
+            "mean": 49.5275,
+            "std": 3.4793,
+            "ci_low": 43.0263,
+            "ci_high": 55.7983,
+            "half_width": 6.386
+          }
+        }
+      }
+    }
+  },
+  "rows": [
+    {
+      "model": "modelmethod1.pt",
+      "architecture": "paper1_bert",
+      "epoch": 8,
+      "val_loss": 0.7361,
+      "acc_at_0": 91.99,
+      "aspect_macro_f1": 55.34,
+      "macro_mae": 0.4383,
+      "rationale_f1": 60.57,
+      "leakage_rate": 1.25,
+      "per_aspect_f1": {
+        "Service": 60.88,
+        "Facility": 68.78,
+        "Experience": 47.98,
+        "Amenity": 53.61,
+        "Loyalty": 58.73,
+        "Branding": 42.07
+      },
+      "bootstrap_ci_95": {
+        "n_bootstrap": 1000,
+        "seed": 42,
+        "n_samples": 999,
+        "acc_at_0": {
+          "mean": 92.0152,
+          "std": 0.5137,
+          "ci_low": 91.01,
+          "ci_high": 93.0328,
+          "half_width": 1.0114
+        },
+        "aspect_macro_f1": {
+          "mean": 55.2234,
+          "std": 1.3798,
+          "ci_low": 52.6108,
+          "ci_high": 58.0783,
+          "half_width": 2.7337
+        },
+        "macro_mae": {
+          "mean": 0.4391,
+          "std": 0.0257,
+          "ci_low": 0.3904,
+          "ci_high": 0.4925,
+          "half_width": 0.0511
+        },
+        "rationale_f1": {
+          "mean": 60.5891,
+          "std": 0.5798,
+          "ci_low": 59.4499,
+          "ci_high": 61.7424,
+          "half_width": 1.1463
+        },
+        "leakage_rate": {
+          "mean": 1.255,
+          "std": 0.1192,
+          "ci_low": 1.0283,
+          "ci_high": 1.4868,
+          "half_width": 0.2293
+        },
+        "per_aspect_f1": {
+          "Service": {
+            "mean": 60.7651,
+            "std": 3.0731,
+            "ci_low": 54.6428,
+            "ci_high": 66.6559,
+            "half_width": 6.0066
+          },
+          "Facility": {
+            "mean": 68.684,
+            "std": 2.3575,
+            "ci_low": 63.8563,
+            "ci_high": 73.3646,
+            "half_width": 4.7542
+          },
+          "Experience": {
+            "mean": 47.7981,
+            "std": 2.5176,
+            "ci_low": 43.0222,
+            "ci_high": 52.9973,
+            "half_width": 4.9876
+          },
+          "Amenity": {
+            "mean": 53.4855,
+            "std": 3.1697,
+            "ci_low": 47.1642,
+            "ci_high": 59.8226,
+            "half_width": 6.3292
+          },
+          "Loyalty": {
+            "mean": 58.3839,
+            "std": 2.9176,
+            "ci_low": 52.6564,
+            "ci_high": 63.3009,
+            "half_width": 5.3222
+          },
+          "Branding": {
+            "mean": 42.2238,
+            "std": 4.2427,
+            "ci_low": 34.9551,
+            "ci_high": 53.7629,
+            "half_width": 9.4039
+          }
+        }
+      }
+    },
+    {
+      "model": "modelmethod1_feat.pt",
+      "architecture": "paper1_bert_feat20",
+      "epoch": 7,
+      "val_loss": 0.7753,
+      "acc_at_0": 92.29,
+      "aspect_macro_f1": 54.52,
+      "macro_mae": 0.4627,
+      "rationale_f1": 59.67,
+      "leakage_rate": 2.47,
+      "per_aspect_f1": {
+        "Service": 52.99,
+        "Facility": 66.37,
+        "Experience": 46.91,
+        "Amenity": 53.58,
+        "Loyalty": 61.86,
+        "Branding": 45.39
+      },
+      "bootstrap_ci_95": {
+        "n_bootstrap": 1000,
+        "seed": 42,
+        "n_samples": 999,
+        "acc_at_0": {
+          "mean": 92.3203,
+          "std": 0.5311,
+          "ci_low": 91.2807,
+          "ci_high": 93.3413,
+          "half_width": 1.0303
+        },
+        "aspect_macro_f1": {
+          "mean": 54.5234,
+          "std": 1.4138,
+          "ci_low": 51.8766,
+          "ci_high": 57.6129,
+          "half_width": 2.8681
+        },
+        "macro_mae": {
+          "mean": 0.4622,
+          "std": 0.0254,
+          "ci_low": 0.4137,
+          "ci_high": 0.5139,
+          "half_width": 0.0501
+        },
+        "rationale_f1": {
+          "mean": 59.6848,
+          "std": 0.5722,
+          "ci_low": 58.5865,
+          "ci_high": 60.8322,
+          "half_width": 1.1229
+        },
+        "leakage_rate": {
+          "mean": 2.4638,
+          "std": 0.142,
+          "ci_low": 2.1914,
+          "ci_high": 2.7484,
+          "half_width": 0.2785
+        },
+        "per_aspect_f1": {
+          "Service": {
+            "mean": 53.0259,
+            "std": 2.526,
+            "ci_low": 48.5663,
+            "ci_high": 58.1532,
+            "half_width": 4.7935
+          },
+          "Facility": {
+            "mean": 66.3809,
+            "std": 2.492,
+            "ci_low": 61.2688,
+            "ci_high": 71.1427,
+            "half_width": 4.9369
+          },
+          "Experience": {
+            "mean": 46.7516,
+            "std": 2.438,
+            "ci_low": 42.3028,
+            "ci_high": 51.5613,
+            "half_width": 4.6292
+          },
+          "Amenity": {
+            "mean": 53.515,
+            "std": 3.1011,
+            "ci_low": 48.0616,
+            "ci_high": 59.7398,
+            "half_width": 5.8391
+          },
+          "Loyalty": {
+            "mean": 61.8563,
+            "std": 3.1671,
+            "ci_low": 56.3831,
+            "ci_high": 66.5281,
+            "half_width": 5.0725
+          },
+          "Branding": {
+            "mean": 45.6107,
+            "std": 4.6692,
+            "ci_low": 37.8188,
+            "ci_high": 58.4944,
+            "half_width": 10.3378
+          }
+        }
+      }
+    },
+    {
+      "model": "modelmethod4.pt",
+      "architecture": "paper4_bm25_tfigm_svm_cnn",
+      "epoch": 8,
+      "val_loss": 0.5953,
+      "acc_at_0": 91.75,
+      "aspect_macro_f1": 44.86,
+      "macro_mae": 0.6016,
+      "rationale_f1": 32.65,
+      "leakage_rate": 54.47,
+      "per_aspect_f1": {
+        "Service": 46.39,
+        "Facility": 58.04,
+        "Experience": 46.4,
+        "Amenity": 42.85,
+        "Loyalty": 46.99,
+        "Branding": 28.52
+      },
+      "bootstrap_ci_95": {
+        "n_bootstrap": 1000,
+        "seed": 42,
+        "n_samples": 999,
+        "acc_at_0": {
+          "mean": 91.7712,
+          "std": 0.5655,
+          "ci_low": 90.6107,
+          "ci_high": 92.8803,
+          "half_width": 1.1348
+        },
+        "aspect_macro_f1": {
+          "mean": 44.8253,
+          "std": 1.1474,
+          "ci_low": 42.8205,
+          "ci_high": 47.3127,
+          "half_width": 2.2461
+        },
+        "macro_mae": {
+          "mean": 0.6024,
+          "std": 0.0289,
+          "ci_low": 0.5472,
+          "ci_high": 0.6598,
+          "half_width": 0.0563
+        },
+        "rationale_f1": {
+          "mean": 32.6591,
+          "std": 0.5125,
+          "ci_low": 31.6618,
+          "ci_high": 33.6454,
+          "half_width": 0.9918
+        },
+        "leakage_rate": {
+          "mean": 54.4582,
+          "std": 0.8993,
+          "ci_low": 52.7776,
+          "ci_high": 56.1334,
+          "half_width": 1.6779
+        },
+        "per_aspect_f1": {
+          "Service": {
+            "mean": 46.2628,
+            "std": 2.33,
+            "ci_low": 41.4842,
+            "ci_high": 50.7083,
+            "half_width": 4.6121
+          },
+          "Facility": {
+            "mean": 57.9762,
+            "std": 2.4633,
+            "ci_low": 53.3128,
+            "ci_high": 62.7799,
+            "half_width": 4.7335
+          },
+          "Experience": {
+            "mean": 46.2711,
+            "std": 2.8071,
+            "ci_low": 41.1788,
+            "ci_high": 52.1755,
+            "half_width": 5.4984
+          },
+          "Amenity": {
+            "mean": 42.6377,
+            "std": 2.3523,
+            "ci_low": 39.3709,
+            "ci_high": 47.5079,
+            "half_width": 4.0685
+          },
+          "Loyalty": {
+            "mean": 47.0465,
+            "std": 2.979,
+            "ci_low": 42.5936,
+            "ci_high": 52.8383,
+            "half_width": 5.1223
+          },
+          "Branding": {
+            "mean": 28.7574,
+            "std": 3.3127,
+            "ci_low": 24.5011,
+            "ci_high": 38.6286,
+            "half_width": 7.0638
+          }
+        }
+      }
+    },
+    {
+      "model": "modelmethod9.pt",
+      "architecture": "paper9_wsd_bilstm_gcn",
+      "epoch": 8,
+      "val_loss": 0.5874,
+      "acc_at_0": 92.74,
+      "aspect_macro_f1": 59.03,
+      "macro_mae": 0.403,
+      "rationale_f1": 41.5,
+      "leakage_rate": 0.05,
+      "per_aspect_f1": {
+        "Service": 65.66,
+        "Facility": 69.54,
+        "Experience": 54.51,
+        "Amenity": 54.79,
+        "Loyalty": 65.23,
+        "Branding": 44.43
+      },
+      "bootstrap_ci_95": {
+        "n_bootstrap": 1000,
+        "seed": 42,
+        "n_samples": 999,
+        "acc_at_0": {
+          "mean": 92.7568,
+          "std": 0.4777,
+          "ci_low": 91.8433,
+          "ci_high": 93.6614,
+          "half_width": 0.909
+        },
+        "aspect_macro_f1": {
+          "mean": 58.9667,
+          "std": 1.4506,
+          "ci_low": 56.1777,
+          "ci_high": 62.0084,
+          "half_width": 2.9153
+        },
+        "macro_mae": {
+          "mean": 0.4035,
+          "std": 0.0228,
+          "ci_low": 0.3599,
+          "ci_high": 0.4502,
+          "half_width": 0.0451
+        },
+        "rationale_f1": {
+          "mean": 41.5408,
+          "std": 0.7968,
+          "ci_low": 40.0108,
+          "ci_high": 43.1021,
+          "half_width": 1.5457
+        },
+        "leakage_rate": {
+          "mean": 0.0442,
+          "std": 0.022,
+          "ci_low": 0.0063,
+          "ci_high": 0.0924,
+          "half_width": 0.0431
+        },
+        "per_aspect_f1": {
+          "Service": {
+            "mean": 65.4949,
+            "std": 3.3319,
+            "ci_low": 58.8284,
+            "ci_high": 71.8045,
+            "half_width": 6.488
+          },
+          "Facility": {
+            "mean": 69.3989,
+            "std": 2.2727,
+            "ci_low": 65.3146,
+            "ci_high": 73.7721,
+            "half_width": 4.2287
+          },
+          "Experience": {
+            "mean": 54.1936,
+            "std": 3.4104,
+            "ci_low": 47.9613,
+            "ci_high": 61.0538,
+            "half_width": 6.5462
+          },
+          "Amenity": {
+            "mean": 54.6197,
+            "std": 3.3548,
+            "ci_low": 48.4631,
+            "ci_high": 61.2555,
+            "half_width": 6.3962
+          },
+          "Loyalty": {
+            "mean": 65.2337,
+            "std": 2.9833,
+            "ci_low": 59.9953,
+            "ci_high": 68.9793,
+            "half_width": 4.492
+          },
+          "Branding": {
+            "mean": 44.8592,
+            "std": 4.6974,
+            "ci_low": 37.0213,
+            "ci_high": 58.0463,
+            "half_width": 10.5125
+          }
+        }
+      }
+    },
+    {
+      "model": "modelv1.pt",
+      "architecture": "cram_absa",
+      "ablation_mode": "full",
+      "epoch": 5,
+      "val_loss": 0.4677,
+      "acc_at_0": 92.62,
+      "aspect_macro_f1": 61.32,
+      "macro_mae": 0.3655,
+      "rationale_f1": 74.87,
+      "leakage_rate": 0.2,
+      "per_aspect_f1": {
+        "Service": 66.1,
+        "Facility": 72.32,
+        "Experience": 51.26,
+        "Amenity": 63.38,
+        "Loyalty": 69.24,
+        "Branding": 45.64
+      },
+      "bootstrap_ci_95": {
+        "n_bootstrap": 1000,
+        "seed": 42,
+        "n_samples": 999,
+        "acc_at_0": {
+          "mean": 92.6442,
+          "std": 0.5038,
+          "ci_low": 91.6639,
+          "ci_high": 93.5943,
+          "half_width": 0.9652
+        },
+        "aspect_macro_f1": {
+          "mean": 61.3098,
+          "std": 1.2981,
+          "ci_low": 58.7434,
+          "ci_high": 64.0618,
+          "half_width": 2.6592
+        },
+        "macro_mae": {
+          "mean": 0.3648,
+          "std": 0.0248,
+          "ci_low": 0.3177,
+          "ci_high": 0.4148,
+          "half_width": 0.0485
+        },
+        "rationale_f1": {
+          "mean": 74.9023,
+          "std": 0.6105,
+          "ci_low": 73.7504,
+          "ci_high": 76.1272,
+          "half_width": 1.1884
+        },
+        "leakage_rate": {
+          "mean": 0.2027,
+          "std": 0.024,
+          "ci_low": 0.1577,
+          "ci_high": 0.2522,
+          "half_width": 0.0473
+        },
+        "per_aspect_f1": {
+          "Service": {
+            "mean": 66.0811,
+            "std": 2.8825,
+            "ci_low": 60.4068,
+            "ci_high": 71.2565,
+            "half_width": 5.4248
+          },
+          "Facility": {
+            "mean": 72.2493,
+            "std": 2.2649,
+            "ci_low": 67.9884,
+            "ci_high": 76.7451,
+            "half_width": 4.3783
+          },
+          "Experience": {
+            "mean": 51.1034,
+            "std": 2.3502,
+            "ci_low": 46.9282,
+            "ci_high": 56.033,
+            "half_width": 4.5524
+          },
+          "Amenity": {
+            "mean": 63.2622,
+            "std": 3.3751,
+            "ci_low": 56.259,
+            "ci_high": 69.5119,
+            "half_width": 6.6264
+          },
+          "Loyalty": {
+            "mean": 69.1712,
+            "std": 1.4813,
+            "ci_low": 65.9437,
+            "ci_high": 71.5983,
+            "half_width": 2.8273
+          },
+          "Branding": {
+            "mean": 45.9916,
+            "std": 4.5234,
+            "ci_low": 38.5537,
+            "ci_high": 59.2735,
+            "half_width": 10.3599
+          }
+        }
+      }
+    },
+    {
+      "model": "modelv1_no_corn.pt",
+      "architecture": "cram_absa",
+      "ablation_mode": "no_corn",
+      "epoch": 5,
+      "val_loss": 0.4733,
+      "acc_at_0": 92.2,
+      "aspect_macro_f1": 60.97,
+      "macro_mae": 0.3578,
+      "rationale_f1": 75.05,
+      "leakage_rate": 0.18,
+      "per_aspect_f1": {
+        "Service": 66.76,
+        "Facility": 72.77,
+        "Experience": 50.54,
+        "Amenity": 60.39,
+        "Loyalty": 68.52,
+        "Branding": 46.86
+      },
+      "bootstrap_ci_95": {
+        "n_bootstrap": 1000,
+        "seed": 42,
+        "n_samples": 999,
+        "acc_at_0": {
+          "mean": 92.224,
+          "std": 0.5083,
+          "ci_low": 91.249,
+          "ci_high": 93.2122,
+          "half_width": 0.9816
+        },
+        "aspect_macro_f1": {
+          "mean": 60.8918,
+          "std": 1.2342,
+          "ci_low": 58.5241,
+          "ci_high": 63.3083,
+          "half_width": 2.3921
+        },
+        "macro_mae": {
+          "mean": 0.3575,
+          "std": 0.0245,
+          "ci_low": 0.3115,
+          "ci_high": 0.4059,
+          "half_width": 0.0472
+        },
+        "rationale_f1": {
+          "mean": 75.074,
+          "std": 0.6061,
+          "ci_low": 73.9042,
+          "ci_high": 76.244,
+          "half_width": 1.1699
+        },
+        "leakage_rate": {
+          "mean": 0.1809,
+          "std": 0.022,
+          "ci_low": 0.1389,
+          "ci_high": 0.2252,
+          "half_width": 0.0431
+        },
+        "per_aspect_f1": {
+          "Service": {
+            "mean": 66.6882,
+            "std": 2.9169,
+            "ci_low": 60.8694,
+            "ci_high": 72.3219,
+            "half_width": 5.7262
+          },
+          "Facility": {
+            "mean": 72.7173,
+            "std": 2.1926,
+            "ci_low": 68.5799,
+            "ci_high": 76.9628,
+            "half_width": 4.1914
+          },
+          "Experience": {
+            "mean": 50.3582,
+            "std": 2.3541,
+            "ci_low": 46.168,
+            "ci_high": 55.4413,
+            "half_width": 4.6366
+          },
+          "Amenity": {
+            "mean": 60.3796,
+            "std": 3.3512,
+            "ci_low": 53.8373,
+            "ci_high": 66.9149,
+            "half_width": 6.5388
+          },
+          "Loyalty": {
+            "mean": 68.4382,
+            "std": 1.5976,
+            "ci_low": 65.1164,
+            "ci_high": 71.0663,
+            "half_width": 2.9749
+          },
+          "Branding": {
+            "mean": 46.7692,
+            "std": 3.7584,
+            "ci_low": 39.8599,
+            "ci_high": 53.7835,
+            "half_width": 6.9618
+          }
+        }
+      }
+    },
+    {
+      "model": "modelv1_no_ebr.pt",
+      "architecture": "cram_absa",
+      "ablation_mode": "no_ebr",
+      "epoch": 7,
+      "val_loss": 0.5132,
+      "acc_at_0": 92.17,
+      "aspect_macro_f1": 61.19,
+      "macro_mae": 0.3869,
+      "rationale_f1": 72.9,
+      "leakage_rate": 1.19,
+      "per_aspect_f1": {
+        "Service": 69.25,
+        "Facility": 70.58,
+        "Experience": 50.9,
+        "Amenity": 58.67,
+        "Loyalty": 68.64,
+        "Branding": 49.1
+      },
+      "bootstrap_ci_95": {
+        "n_bootstrap": 1000,
+        "seed": 42,
+        "n_samples": 999,
+        "acc_at_0": {
+          "mean": 92.1851,
+          "std": 0.5231,
+          "ci_low": 91.1676,
+          "ci_high": 93.2199,
+          "half_width": 1.0262
+        },
+        "aspect_macro_f1": {
+          "mean": 61.1502,
+          "std": 1.3625,
+          "ci_low": 58.4551,
+          "ci_high": 64.1174,
+          "half_width": 2.8312
+        },
+        "macro_mae": {
+          "mean": 0.3869,
+          "std": 0.0249,
+          "ci_low": 0.3392,
+          "ci_high": 0.4376,
+          "half_width": 0.0492
+        },
+        "rationale_f1": {
+          "mean": 72.9317,
+          "std": 0.6101,
+          "ci_low": 71.7879,
+          "ci_high": 74.118,
+          "half_width": 1.1651
+        },
+        "leakage_rate": {
+          "mean": 1.1855,
+          "std": 0.0687,
+          "ci_low": 1.052,
+          "ci_high": 1.3193,
+          "half_width": 0.1337
+        },
+        "per_aspect_f1": {
+          "Service": {
+            "mean": 69.0933,
+            "std": 3.0822,
+            "ci_low": 62.4765,
+            "ci_high": 74.9045,
+            "half_width": 6.214
+          },
+          "Facility": {
+            "mean": 70.5188,
+            "std": 2.3089,
+            "ci_low": 65.9189,
+            "ci_high": 75.0793,
+            "half_width": 4.5802
+          },
+          "Experience": {
+            "mean": 50.7169,
+            "std": 2.5721,
+            "ci_low": 46.0397,
+            "ci_high": 55.8477,
+            "half_width": 4.904
+          },
+          "Amenity": {
+            "mean": 58.6707,
+            "std": 3.286,
+            "ci_low": 52.0641,
+            "ci_high": 64.7466,
+            "half_width": 6.3413
+          },
+          "Loyalty": {
+            "mean": 68.523,
+            "std": 1.5432,
+            "ci_low": 65.1075,
+            "ci_high": 71.0391,
+            "half_width": 2.9658
+          },
+          "Branding": {
+            "mean": 49.3782,
+            "std": 4.6468,
+            "ci_low": 42.3061,
+            "ci_high": 64.161,
+            "half_width": 10.9274
+          }
+        }
+      }
+    },
+    {
+      "model": "modelv1_no_gate.pt",
+      "architecture": "cram_absa",
+      "ablation_mode": "no_gate",
+      "epoch": 6,
+      "val_loss": 0.5028,
+      "acc_at_0": 91.75,
+      "aspect_macro_f1": 61.73,
+      "macro_mae": 0.3414,
+      "rationale_f1": 74.99,
+      "leakage_rate": 0.11,
+      "per_aspect_f1": {
+        "Service": 65.39,
+        "Facility": 71.89,
+        "Experience": 53.67,
+        "Amenity": 62.05,
+        "Loyalty": 67.61,
+        "Branding": 49.8
+      },
+      "bootstrap_ci_95": {
+        "n_bootstrap": 1000,
+        "seed": 42,
+        "n_samples": 999,
+        "acc_at_0": {
+          "mean": 91.7721,
+          "std": 0.5354,
+          "ci_low": 90.7489,
+          "ci_high": 92.7669,
+          "half_width": 1.009
+        },
+        "aspect_macro_f1": {
+          "mean": 61.7025,
+          "std": 1.2506,
+          "ci_low": 59.2527,
+          "ci_high": 64.3472,
+          "half_width": 2.5472
+        },
+        "macro_mae": {
+          "mean": 0.3416,
+          "std": 0.0242,
+          "ci_low": 0.2964,
+          "ci_high": 0.3904,
+          "half_width": 0.047
+        },
+        "rationale_f1": {
+          "mean": 75.019,
+          "std": 0.6084,
+          "ci_low": 73.9122,
+          "ci_high": 76.1548,
+          "half_width": 1.1213
+        },
+        "leakage_rate": {
+          "mean": 0.1122,
+          "std": 0.0144,
+          "ci_low": 0.0852,
+          "ci_high": 0.1413,
+          "half_width": 0.028
+        },
+        "per_aspect_f1": {
+          "Service": {
+            "mean": 65.3562,
+            "std": 2.8281,
+            "ci_low": 59.9492,
+            "ci_high": 70.9567,
+            "half_width": 5.5037
+          },
+          "Facility": {
+            "mean": 71.7423,
+            "std": 2.2245,
+            "ci_low": 67.3807,
+            "ci_high": 75.9555,
+            "half_width": 4.2874
+          },
+          "Experience": {
+            "mean": 53.4526,
+            "std": 2.5426,
+            "ci_low": 48.3993,
+            "ci_high": 58.3679,
+            "half_width": 4.9843
+          },
+          "Amenity": {
+            "mean": 61.9653,
+            "std": 3.2343,
+            "ci_low": 55.3749,
+            "ci_high": 67.9065,
+            "half_width": 6.2658
+          },
+          "Loyalty": {
+            "mean": 67.4888,
+            "std": 1.728,
+            "ci_low": 63.5031,
+            "ci_high": 70.3838,
+            "half_width": 3.4403
+          },
+          "Branding": {
+            "mean": 50.2096,
+            "std": 4.5552,
+            "ci_low": 43.2769,
+            "ci_high": 65.5637,
+            "half_width": 11.1434
+          }
+        }
+      }
+    },
+    {
+      "model": "modelv1_no_overlap.pt",
+      "architecture": "cram_absa",
+      "ablation_mode": "no_overlap",
+      "epoch": 5,
+      "val_loss": 0.4771,
+      "acc_at_0": 92.5,
+      "aspect_macro_f1": 61.41,
+      "macro_mae": 0.3486,
+      "rationale_f1": 74.56,
+      "leakage_rate": 1.01,
+      "per_aspect_f1": {
+        "Service": 66.19,
+        "Facility": 72.54,
+        "Experience": 50.68,
+        "Amenity": 60.98,
+        "Loyalty": 68.41,
+        "Branding": 49.68
+      },
+      "bootstrap_ci_95": {
+        "n_bootstrap": 1000,
+        "seed": 42,
+        "n_samples": 999,
+        "acc_at_0": {
+          "mean": 92.5126,
+          "std": 0.5115,
+          "ci_low": 91.5358,
+          "ci_high": 93.4921,
+          "half_width": 0.9781
+        },
+        "aspect_macro_f1": {
+          "mean": 61.3231,
+          "std": 1.1918,
+          "ci_low": 59.0382,
+          "ci_high": 63.6536,
+          "half_width": 2.3077
+        },
+        "macro_mae": {
+          "mean": 0.3484,
+          "std": 0.025,
+          "ci_low": 0.3006,
+          "ci_high": 0.3974,
+          "half_width": 0.0484
+        },
+        "rationale_f1": {
+          "mean": 74.5837,
+          "std": 0.6213,
+          "ci_low": 73.3885,
+          "ci_high": 75.8036,
+          "half_width": 1.2075
+        },
+        "leakage_rate": {
+          "mean": 1.0118,
+          "std": 0.0671,
+          "ci_low": 0.881,
+          "ci_high": 1.1482,
+          "half_width": 0.1336
+        },
+        "per_aspect_f1": {
+          "Service": {
+            "mean": 66.0828,
+            "std": 2.8746,
+            "ci_low": 60.2009,
+            "ci_high": 71.4277,
+            "half_width": 5.6134
+          },
+          "Facility": {
+            "mean": 72.4966,
+            "std": 2.1901,
+            "ci_low": 68.2991,
+            "ci_high": 76.8544,
+            "half_width": 4.2777
+          },
+          "Experience": {
+            "mean": 50.5581,
+            "std": 2.247,
+            "ci_low": 46.3973,
+            "ci_high": 55.0323,
+            "half_width": 4.3175
+          },
+          "Amenity": {
+            "mean": 60.9412,
+            "std": 3.3752,
+            "ci_low": 54.4126,
+            "ci_high": 67.3885,
+            "half_width": 6.4879
+          },
+          "Loyalty": {
+            "mean": 68.3323,
+            "std": 1.6037,
+            "ci_low": 64.9286,
+            "ci_high": 71.0651,
+            "half_width": 3.0682
+          },
+          "Branding": {
+            "mean": 49.5275,
+            "std": 3.4793,
+            "ci_low": 43.0263,
+            "ci_high": 55.7983,
+            "half_width": 6.386
+          }
+        }
+      }
+    }
+  ]
+}

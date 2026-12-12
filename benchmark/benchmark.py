@@ -50,12 +50,17 @@ except ImportError:
 
 try:
     import nltk
+    for _nltk_dir in (Path(__file__).resolve().parent.parent / ".venv" / "nltk_data", Path.home() / "nltk_data"):
+        if _nltk_dir.exists() and str(_nltk_dir) not in nltk.data.path:
+            nltk.data.path.insert(0, str(_nltk_dir))
     from nltk.stem import WordNetLemmatizer
     for _pkg in ("wordnet", "omw-1.4", "stopwords"):
         try:
             nltk.data.find(f"corpora/{_pkg}")
         except LookupError:
             try:
+                if Path("/etc/ssl/cert.pem").exists():
+                    os.environ.setdefault("SSL_CERT_FILE", "/etc/ssl/cert.pem")
                 nltk.download(_pkg, quiet=True)
             except Exception:
                 pass
@@ -675,14 +680,9 @@ def compute_span_calibrated_sentiment(span_text: str, default_sent_id: int) -> i
         return base_sent
 
 
-def _calibrate_aspect_vote(votes_list: List[int], span_texts: List[str], fallback_text: str) -> int:
-    """Compute unified majority + span-calibrated aspect ground-truth label across all models."""
-    maj_sent = Counter(votes_list).most_common(1)[0][0]
-    joined_span = " ".join(span_texts).strip()
-    return compute_span_calibrated_sentiment(
-        joined_span if joined_span else fallback_text,
-        maj_sent
-    )
+def _calibrate_aspect_vote(votes_list: List[int], span_texts: Optional[List[str]] = None, fallback_text: str = "") -> int:
+    """Compute unified pure human majority-vote aspect ground-truth label across all models."""
+    return int(Counter(votes_list).most_common(1)[0][0])
 
 
 def _trim_clause_span(raw_text: str, start: int, end: int, strip_trailing_sep: bool = False) -> Tuple[int, int]:
@@ -1169,6 +1169,7 @@ if TORCH_AVAILABLE:
             use_gate=True,
             use_ebr=True,
             use_gate_v1_clean=False,
+            use_cls_in_aspect_pool=False,
         ):
             super().__init__()
             self.num_aspects = num_aspects
@@ -1180,6 +1181,7 @@ if TORCH_AVAILABLE:
             self.use_gate = bool(use_gate)
             self.use_ebr = bool(use_ebr)
             self.use_gate_v1_clean = bool(use_gate_v1_clean)
+            self.use_cls_in_aspect_pool = bool(use_cls_in_aspect_pool)
             self.canonical_aspects = list(CANONICAL_ASPECTS)
             self.has_trained_token_polarity = False
             self.has_trained_multi_pol = False
@@ -1321,7 +1323,14 @@ if TORCH_AVAILABLE:
 
                 denom = raw_rat_probs.sum(dim=-1, keepdim=True).clamp(min=1e-4)
                 rat_pooled = torch.einsum("bal,bld->bad", raw_rat_probs, conditioned_seq) / denom
-                masked_pooled = 0.55 * rat_pooled + 0.45 * cross_ctx if cross_ctx is not None else rat_pooled
+                if self.use_cls_in_aspect_pool:
+                    masked_pooled = (
+                        (0.45 * rat_pooled + 0.35 * cross_ctx + 0.20 * conditioned_cls.unsqueeze(1))
+                        if cross_ctx is not None
+                        else (0.75 * rat_pooled + 0.25 * conditioned_cls.unsqueeze(1))
+                    )
+                else:
+                    masked_pooled = 0.55 * rat_pooled + 0.45 * cross_ctx if cross_ctx is not None else rat_pooled
 
                 aspect_logits_list = []
                 multi_pol_logits_list = []
@@ -1882,6 +1891,7 @@ def load_model_bundle(model_path: Path) -> Dict[str, Any]:
         use_gate_v1_clean = bool(ckpt.get("use_gate_v1_clean", False))
         use_gate = bool(ckpt.get("use_gate", ablation_mode != "no_gate"))
         use_ebr = bool(ckpt.get("use_ebr", ablation_mode != "no_ebr"))
+        use_cls_in_aspect_pool = bool(ckpt.get("use_cls_in_aspect_pool", False))
         net = CRAM_ABSA_MultiAspectModel(
             backbone_name=backbone_name,
             hidden_dim=hidden_dim,
@@ -1894,6 +1904,7 @@ def load_model_bundle(model_path: Path) -> Dict[str, Any]:
             use_gate=use_gate,
             use_ebr=use_ebr,
             use_gate_v1_clean=use_gate_v1_clean,
+            use_cls_in_aspect_pool=use_cls_in_aspect_pool,
         )
         arch = "cram_absa"
 
@@ -1904,8 +1915,8 @@ def load_model_bundle(model_path: Path) -> Dict[str, Any]:
     }
     net.load_state_dict(compat_sd, strict=False)
     if arch == "cram_absa":
-        net.has_trained_token_polarity = ("token_polarity_proj.weight" in state_keys)
-        net.has_trained_multi_pol = ("aspect_multi_pol_head.0.weight" in state_keys or "aspect_multi_pol_head.weight" in state_keys)
+        net.has_trained_token_polarity = bool(ckpt.get("has_trained_token_polarity", ("token_polarity_proj.weight" in state_keys)))
+        net.has_trained_multi_pol = bool(ckpt.get("has_trained_multi_pol", ("aspect_multi_pol_head.0.weight" in state_keys or "aspect_multi_pol_head.weight" in state_keys)))
     net = net.to(DEVICE)
     net.eval()
 
